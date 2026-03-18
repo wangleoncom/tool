@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>色彩與漸層工作室 ｜ ToolSuite Studio</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <style>
+    /* =========================================
+       Design System & Variables
+       ========================================= */
+    :root {
+      --bg-base: #f8fafc;
+      --bg-surface: rgba(255, 255, 255, 0.75);
+      --bg-surface-solid: #ffffff;
+      
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      
+      --border-light: rgba(226, 232, 240, 0.8);
+      --border-strong: rgba(203, 213, 225, 0.9);
+      
+      --brand-primary: #4f46e5;
+      --brand-secondary: #7c3aed;
+      --brand-surface: #eef2ff;
+      
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
+      
+      --radius-sm: 8px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-xl: 32px;
+      --radius-pill: 9999px;
+      
+      --transition-spring: 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      --transition-fast: 0.2s ease;
+      
+      --max-width: 1200px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      color: var(--text-primary);
+      background-color: var(--bg-base);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 15% 0%, rgba(79, 70, 229, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 85% 30%, rgba(14, 165, 233, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 50% 100%, rgba(124, 58, 237, 0.04) 0%, transparent 50%);
+      background-attachment: fixed;
+    }
+
+    body::before {
+      content: "";
+      position: fixed; inset: 0; pointer-events: none; z-index: -1;
+      background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+      background-size: 32px 32px;
+      opacity: 0.4;
+      mask-image: linear-gradient(180deg, black 0%, transparent 80%);
+      -webkit-mask-image: linear-gradient(180deg, black 0%, transparent 80%);
+    }
+
+    a { text-decoration: none; color: inherit; }
+    button, input, select { font: inherit; outline: none; }
+    button { cursor: pointer; }
+    
+    .wrap { width: min(calc(100% - 40px), var(--max-width)); margin: 0 auto; position: relative; }
+
+    /* =========================================
+       Navbar (Glassmorphism)
+       ========================================= */
+    .topbar {
+      position: sticky; top: 16px; z-index: 50; margin: 16px auto 0;
+      width: min(calc(100% - 32px), var(--max-width));
+      background: rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-pill);
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow var(--transition-fast);
+    }
+    .topbar:hover { box-shadow: var(--shadow-md); }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 8px 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+      color: white; display: grid; place-items: center; font-size: 20px; font-weight: 800;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+    }
+    .brand-text { display: flex; flex-direction: column; justify-content: center; }
+    .brand h1, .brand strong { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); }
+    .brand span { font-size: 11px; color: var(--text-secondary); font-weight: 500; letter-spacing: 0.02em; }
+    
+    .toplinks { display: flex; gap: 4px; }
+    .toplinks a {
+      padding: 8px 16px; border-radius: var(--radius-pill);
+      font-size: 14px; font-weight: 600; color: var(--text-secondary);
+      transition: var(--transition-fast);
+    }
+    .toplinks a:hover { background: var(--bg-surface-solid); color: var(--brand-primary); box-shadow: var(--shadow-sm); }
+
+    /* =========================================
+       Hero Section
+       ========================================= */
+    .hero { padding: 60px 0 40px; text-align: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: var(--radius-pill);
+      background: var(--brand-surface); color: var(--brand-primary);
+      font-size: 13px; font-weight: 700; letter-spacing: 0.04em; border: 1px solid rgba(79, 70, 229, 0.1);
+      margin-bottom: 24px; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.05);
+    }
+    .hero h2 {
+      margin: 0 auto; font-size: clamp(32px, 5vw, 56px); font-weight: 900; line-height: 1.1; letter-spacing: -0.04em;
+      max-width: 800px; text-wrap: balance;
+    }
+    .text-gradient {
+      background: linear-gradient(135deg, var(--text-primary) 30%, var(--brand-primary) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .hero p {
+      margin: 20px auto 0; max-width: 600px; color: var(--text-secondary); font-size: 16px; line-height: 1.7; text-wrap: balance;
+    }
+
+    /* =========================================
+       Workspace Grid (Main Layout)
+       ========================================= */
+    .workspace {
+      display: grid; grid-template-columns: 1fr 1.2fr; gap: 32px; padding-bottom: 80px;
+    }
+    .panel {
+      background: var(--bg-surface-solid); border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-md);
+      display: flex; flex-direction: column; position: relative;
+    }
+    .panel-header { margin-bottom: 24px; }
+    .panel-header h3 { margin: 0 0 8px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+    .panel-header h3 i { color: var(--brand-primary); }
+    .panel-header p { margin: 0; color: var(--text-secondary); font-size: 14px; }
+
+    /* =========================================
+       Controls & Inputs
+       ========================================= */
+    .control-group { display: flex; flex-direction: column; gap: 24px; }
+    
+    .field { display: flex; flex-direction: column; gap: 12px; }
+    .field-header { display: flex; justify-content: space-between; align-items: center; }
+    .label { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+    .value-display { font-size: 13px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; font-weight: 500; }
+    
+    /* 顏色選擇器修正警告：定義標準屬性 appearance */
+    .color-picker-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .color-wrapper {
+      display: flex; align-items: center; gap: 12px; background: var(--bg-base);
+      border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: 8px 16px 8px 8px;
+      transition: var(--transition-fast); cursor: pointer;
+    }
+    .color-wrapper:focus-within, .color-wrapper:hover { border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+    
+    input[type="color"] {
+      -webkit-appearance: none; 
+      appearance: none; /* 標準屬性相容性修正 */
+      border: none; width: 36px; height: 36px;
+      border-radius: 50%; padding: 0; cursor: pointer; background: transparent;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1); }
+    
+    .color-hex { border: none; background: transparent; width: 100%; font-family: 'Fira Code', monospace; font-size: 14px; color: var(--text-primary); outline: none; text-transform: uppercase; }
+
+    /* 滑桿修正警告：定義標準屬性 appearance */
+    input[type="range"] {
+      -webkit-appearance: none; 
+      appearance: none; /* 標準屬性相容性修正 */
+      width: 100%; height: 6px; background: var(--border-light);
+      border-radius: var(--radius-pill); outline: none; margin: 10px 0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; 
+      appearance: none; /* 標準屬性相容性修正 */
+      width: 24px; height: 24px;
+      border-radius: 50%; background: #fff; border: 2px solid var(--brand-primary);
+      cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.1); transition: var(--transition-fast);
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.1); box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2); }
+
+    /* =========================================
+       Preview & Code Area
+       ========================================= */
+    .preview-canvas-container {
+      flex: 1; display: grid; place-items: center; padding: 40px;
+      background: var(--bg-base); border-radius: var(--radius-lg);
+      border: 1px solid var(--border-light); margin-bottom: 24px;
+      background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+      background-size: 20px 20px; overflow: hidden; position: relative;
+    }
+    #colorPreview {
+      width: 100%; max-width: 320px; aspect-ratio: 1; border-radius: 32px;
+      transition: background 0.1s linear, box-shadow 0.1s linear;
+      background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+    }
+
+    .code-box {
+      background: #0f172a; border-radius: var(--radius-md); padding: 20px;
+      position: relative; border: 1px solid #1e293b;
+    }
+    .code-box-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #334155;
+    }
+    .code-box-title { color: #94a3b8; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+    .btn-copy {
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.05);
+      color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      display: flex; align-items: center; gap: 6px; transition: var(--transition-fast);
+    }
+    .btn-copy:hover { background: rgba(255,255,255,0.2); transform: translateY(-1px); }
+    
+    pre { margin: 0; }
+    code {
+      font-family: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px; line-height: 1.7; color: #e2e8f0; white-space: pre-wrap; word-break: break-all;
+    }
+    
+    .hl-prop { color: #38bdf8; }
+    .hl-val { color: #a78bfa; }
+
+    /* =========================================
+       Animations & Shared
+       ========================================= */
+    .reveal { opacity: 0; transform: translateY(20px); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+    .reveal.in { opacity: 1; transform: none; }
+    
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--text-primary); color: white; padding: 12px 24px;
+      border-radius: var(--radius-pill); font-weight: 500; font-size: 14px;
+      box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none;
+      transition: all var(--transition-spring); z-index: 100; display: flex; align-items: center; gap: 8px;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .footer { padding: 40px 0; text-align: center; color: var(--text-tertiary); font-size: 14px; font-weight: 500; }
+
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+      .hero h2 { font-size: 32px; }
+      .color-picker-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <div class="logo"><i class="ph-bold ph-toolbox"></i></div>
+        <div class="brand-text">
+          <strong>ToolSuite Studio</strong>
+          <span>數位工作台</span>
+        </div>
+      </a>
+      <nav class="toplinks">
+        <a href="index.html">總覽</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero reveal">
+      <span class="eyebrow"><i class="ph-fill ph-palette"></i> UI/UX 設計師的調色盤</span>
+      <h2 class="text-gradient">調配完美的漸層與空間層次。</h2>
+      <p>視覺化生成商業級的平滑漸層背景與多層次彌散陰影。所見即所得，一鍵匯出 Production-Ready 的 CSS 原始碼。</p>
+    </section>
+    
+    <section class="workspace reveal" style="transition-delay: 0.1s;">
+      <aside class="panel">
+        <div class="panel-header">
+          <h3><i class="ph-duotone ph-sliders"></i> 視覺參數設定</h3>
+          <p>調整主輔色、漸層角度與陰影彌散強度。</p>
+        </div>
+        
+        <div class="control-group">
+          <div class="field">
+            <div class="field-header">
+              <span class="label">品牌雙色 (Gradient Colors)</span>
+            </div>
+            <div class="color-picker-grid">
+              <label class="color-wrapper">
+                <input type="color" id="colorA" value="#4f46e5" />
+                <input type="text" class="color-hex" id="hexA" value="#4F46E5" maxlength="7" />
+              </label>
+              <label class="color-wrapper">
+                <input type="color" id="colorB" value="#0ea5e9" />
+                <input type="text" class="color-hex" id="hexB" value="#0EA5E9" maxlength="7" />
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <span class="label">漸層角度 (Angle)</span>
+              <span class="value-display" id="angleVal">135°</span>
+            </div>
+            <input type="range" id="gradientAngle" min="0" max="360" value="135" />
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <span class="label">陰影強度 (Shadow Alpha)</span>
+              <span class="value-display" id="alphaVal">0.25</span>
+            </div>
+            <input type="range" id="shadowAlpha" min="0" max="0.6" step="0.01" value="0.25" />
+          </div>
+        </div>
+      </aside>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h3><i class="ph-duotone ph-eye"></i> 即時預覽與輸出</h3>
+        </div>
+        <div class="preview-canvas-container">
+          <div id="colorPreview"></div>
+        </div>
+        <div class="code-box">
+          <div class="code-box-header">
+            <span class="code-box-title">CSS Snippet</span>
+            <button class="btn-copy" id="copyCssBtn"><i class="ph-bold ph-copy"></i> Copy Code</button>
+          </div>
+          <pre><code id="codeOutput"></code></pre>
+        </div>
+      </section>
+    </section>
+
+    <footer class="footer">
+      <p>&copy; 2026 ToolSuite Studio. Crafted with precision.</p>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast">
+    <i class="ph-fill ph-check-circle" style="color: #34d399; font-size: 18px;"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    const colorA = document.getElementById('colorA');
+    const colorB = document.getElementById('colorB');
+    const hexA = document.getElementById('hexA');
+    const hexB = document.getElementById('hexB');
+    const gradientAngle = document.getElementById('gradientAngle');
+    const angleVal = document.getElementById('angleVal');
+    const shadowAlpha = document.getElementById('shadowAlpha');
+    const alphaVal = document.getElementById('alphaVal');
+    const colorPreview = document.getElementById('colorPreview');
+    const codeOutput = document.getElementById('codeOutput');
+    const copyCssBtn = document.getElementById('copyCssBtn');
+
+    function hexToRgb(hex) {
+      const v = hex.replace('#', '');
+      const validHex = v.length === 3 ? v.split('').map(c => c + c).join('') : v;
+      const b = parseInt(validHex, 16);
+      return [b >> 16 & 255, b >> 8 & 255, b & 255];
+    }
+
+    function updateStudio() {
+      const c1 = colorA.value;
+      const c2 = colorB.value;
+      const angle = gradientAngle.value;
+      const alpha = parseFloat(shadowAlpha.value).toFixed(2);
+      
+      hexA.value = c1.toUpperCase();
+      hexB.value = c2.toUpperCase();
+      angleVal.textContent = `${angle}°`;
+      alphaVal.textContent = alpha;
+
+      const [r, g, b] = hexToRgb(c1);
+      const backgroundCSS = `linear-gradient(${angle}deg, ${c1}, ${c2})`;
+      const shadowValue = alpha > 0 ? `0 20px 40px -8px rgba(${r}, ${g}, ${b}, ${alpha}), 0 10px 15px -3px rgba(${r}, ${g}, ${b}, ${alpha * 0.5})` : 'none';
+
+      colorPreview.style.background = backgroundCSS;
+      colorPreview.style.boxShadow = shadowValue;
+
+      codeOutput.innerHTML = `<span class="hl-prop">background</span>: <span class="hl-val">${backgroundCSS}</span>;
+<span class="hl-prop">box-shadow</span>: <span class="hl-val">${shadowValue}</span>;
+<span class="hl-prop">border-radius</span>: <span class="hl-val">32px</span>;`;
+    }
+
+    function syncHexToColor(inputHex, inputColor) {
+      let val = inputHex.value.trim();
+      if(!val.startsWith('#')) val = '#' + val;
+      if(/^#[0-9A-Fa-f]{6}$/.test(val)) {
+        inputColor.value = val;
+        updateStudio();
+      }
+    }
+
+    colorA.addEventListener('input', updateStudio);
+    colorB.addEventListener('input', updateStudio);
+    gradientAngle.addEventListener('input', updateStudio);
+    shadowAlpha.addEventListener('input', updateStudio);
+    hexA.addEventListener('input', () => syncHexToColor(hexA, colorA));
+    hexB.addEventListener('input', () => syncHexToColor(hexB, colorB));
+
+    copyCssBtn.addEventListener('click', () => {
+      const cleanText = codeOutput.textContent;
+      navigator.clipboard.writeText(cleanText)
+        .then(() => showToast('已成功複製 CSS 原始碼'))
+        .catch(() => showToast('複製失敗'));
+    });
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      if(!toast) return;
+      msgEl.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    function setupReveal() {
+      const items = document.querySelectorAll('.reveal');
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1, rootMargin: "0px 0px -50px 0px" });
+      items.forEach(el => observer.observe(el));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      setupReveal();
+      updateStudio();
+    });
+  </script>
+</body>
+</html>

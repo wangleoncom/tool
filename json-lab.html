@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JSON 格式化與驗證｜ToolSuite Studio</title>
+  <style>
+:root{
+  --bg:#f6f8fc;
+  --bg-2:#edf3fb;
+  --panel:rgba(255,255,255,.82);
+  --panel-strong:#ffffff;
+  --text:#132238;
+  --muted:#5f7089;
+  --line:#dbe5f3;
+  --line-strong:#c9d7ea;
+  --primary:#2f67e8;
+  --primary-2:#4c8fff;
+  --accent:#17b3ff;
+  --success:#169b74;
+  --warn:#d89208;
+  --danger:#db5b6e;
+  --shadow:0 18px 50px rgba(33,56,104,.10);
+  --shadow-lg:0 28px 80px rgba(33,56,104,.13);
+  --radius-xl:34px;
+  --radius-lg:24px;
+  --radius-md:18px;
+  --radius-sm:14px;
+  --max:1320px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  font-family:Inter,"Noto Sans TC",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(circle at 10% 10%, rgba(47,103,232,.07), transparent 23%),
+    radial-gradient(circle at 85% 18%, rgba(23,179,255,.07), transparent 22%),
+    radial-gradient(circle at 82% 92%, rgba(47,103,232,.06), transparent 20%),
+    linear-gradient(180deg,#f7f9fd 0%, #f1f5fb 100%);
+  min-height:100vh;
+}
+body::before{
+  content:"";
+  position:fixed; inset:0; pointer-events:none;
+  background-image:linear-gradient(rgba(47,103,232,.028) 1px, transparent 1px),linear-gradient(90deg, rgba(47,103,232,.028) 1px, transparent 1px);
+  background-size:44px 44px;
+  mask-image:linear-gradient(180deg, rgba(255,255,255,.85), transparent 95%);
+}
+a{text-decoration:none;color:inherit}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.wrap{width:min(calc(100% - 36px), var(--max));margin:0 auto;position:relative;z-index:1}
+.topbar{
+  position:sticky;top:14px;z-index:30;margin:14px auto 0;
+  width:min(calc(100% - 24px), calc(var(--max) - 12px));
+  background:rgba(255,255,255,.72);backdrop-filter: blur(14px);
+  border:1px solid rgba(219,229,243,.95);border-radius:999px;box-shadow:var(--shadow);
+}
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 16px}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.logo{width:46px;height:46px;border-radius:16px;background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;display:grid;place-items:center;font-size:22px;font-weight:800;box-shadow:0 12px 30px rgba(47,103,232,.22)}
+.brand h1,.brand strong{margin:0;font-size:16px;letter-spacing:-.02em}
+.brand p,.brand span{margin:4px 0 0;font-size:12px;color:var(--muted)}
+.toplinks{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.toplinks a,.toplinks button{
+  border:0;background:transparent;color:var(--muted);padding:10px 14px;border-radius:999px;font-weight:700;transition:.2s ease;
+}
+.toplinks a:hover,.toplinks button:hover{background:#eef5ff;color:var(--primary)}
+.hero{padding:34px 0 20px}
+.hero-panel,.panel,.tool-card{
+  background:var(--panel);border:1px solid rgba(219,229,243,.95);box-shadow:var(--shadow);backdrop-filter:blur(14px)
+}
+.hero-panel{border-radius:40px;padding:34px;position:relative;overflow:hidden}
+.hero-panel::after{content:"";position:absolute;right:-80px;top:-90px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle, rgba(47,103,232,.14), transparent 64%)}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;background:#eef5ff;border:1px solid #dbe8ff;color:var(--primary);font-size:12px;font-weight:800;letter-spacing:.02em}
+.hero h2{margin:18px 0 0;font-size:clamp(34px,5vw,62px);line-height:1.02;letter-spacing:-.05em;max-width:11ch}
+.hero p{margin:18px 0 0;max-width:72ch;color:var(--muted);line-height:1.85;font-size:16px}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.btn{
+  border:1px solid transparent;padding:13px 18px;border-radius:16px;font-weight:800;transition:transform .2s ease, box-shadow .2s ease, background .2s ease, border-color .2s ease
+}
+.btn:hover{transform:translateY(-2px)}
+.btn-primary{background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;box-shadow:0 12px 28px rgba(47,103,232,.18)}
+.btn-secondary{background:#fff;color:var(--text);border-color:var(--line)}
+.btn-ghost{background:#eef5ff;color:var(--primary)}
+.grid{display:grid;gap:22px}
+.kpi-grid{grid-template-columns:repeat(4,1fr);margin:22px 0 8px}
+.kpi{padding:18px 20px;border-radius:22px;background:rgba(255,255,255,.72);border:1px solid var(--line)}
+.kpi span{display:block;color:var(--muted);font-size:13px}
+.kpi strong{display:block;margin-top:10px;font-size:28px;letter-spacing:-.04em}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:10px 0 18px}
+.section-head h3{margin:0;font-size:30px;letter-spacing:-.03em}
+.section-head p{margin:8px 0 0;color:var(--muted);line-height:1.75}
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 22px}
+.control-shell{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.86);border:1px solid var(--line);border-radius:16px;padding:0 14px;min-height:52px;flex:1 1 280px}
+.control-shell input,.control-shell select,.field input,.field select,.field textarea{width:100%;border:0;outline:none;background:transparent;color:var(--text)}
+.control-shell select option,.field select option{color:#111827}
+.cards{display:grid;grid-template-columns:repeat(12,1fr);gap:22px;padding-bottom:42px}
+.tool-card{grid-column:span 4;border-radius:30px;padding:26px;display:flex;flex-direction:column;gap:18px;position:relative;overflow:hidden;transition:transform .25s ease, box-shadow .25s ease, border-color .25s ease}
+.tool-card:hover{transform:translateY(-6px);box-shadow:var(--shadow-lg);border-color:var(--line-strong)}
+.tool-card::after{content:"";position:absolute;right:-60px;bottom:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle, rgba(47,103,232,.10), transparent 66%)}
+.tool-top{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.tool-main{display:flex;gap:14px;align-items:start}
+.tool-icon{width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;display:grid;place-items:center;font-size:28px;box-shadow:0 12px 30px rgba(47,103,232,.18);flex:0 0 auto}
+.tool-card h4{margin:0;font-size:26px;letter-spacing:-.03em}
+.tool-card p{margin:10px 0 0;color:var(--muted);line-height:1.78}
+.pill{display:inline-flex;align-items:center;padding:8px 12px;border-radius:999px;background:#eef5ff;color:var(--primary);font-size:12px;font-weight:800;border:1px solid #dae8ff;white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto}
+.tag{display:inline-flex;padding:10px 14px;border-radius:14px;background:#f3f8ff;color:#2191e7;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;border:1px solid #deebfb}
+.page-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;padding-bottom:40px}
+.panel{border-radius:32px;padding:24px}
+.panel h3{margin:0 0 6px;font-size:24px;letter-spacing:-.03em}
+.panel p{margin:0;color:var(--muted);line-height:1.8}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.field{display:grid;gap:8px}
+.label{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.02em}
+.input,.textarea,.select{min-height:52px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.92);padding:0 14px}
+.textarea{min-height:160px;padding:12px 14px;resize:vertical}
+.result{margin-top:18px;border-radius:24px;background:linear-gradient(180deg,#fbfdff,#f4f8ff);border:1px solid var(--line);padding:18px 18px 16px}
+.result-title{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.result-value{margin-top:10px;font-size:26px;letter-spacing:-.04em;line-height:1.25;word-break:break-word}
+.result-sub{margin-top:10px;color:var(--muted);line-height:1.7}
+.metric-list{display:grid;gap:12px;margin-top:18px}
+.metric{display:flex;justify-content:space-between;gap:16px;padding:14px 16px;background:#fff;border:1px solid var(--line);border-radius:18px}
+.metric span{color:var(--muted)}
+.metric strong{letter-spacing:-.02em}
+.codebox{background:#122033;color:#dbe9ff;border-radius:20px;padding:18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;line-height:1.72;overflow:auto;border:1px solid rgba(19,34,56,.14)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.footer{padding:0 0 32px;color:var(--muted);font-size:13px;text-align:center}
+.hidden{display:none!important}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .5s ease, transform .5s ease}
+.reveal.in{opacity:1;transform:none}
+.toast{position:fixed;right:18px;bottom:18px;background:#132238;color:#fff;padding:12px 14px;border-radius:14px;box-shadow:var(--shadow-lg);opacity:0;transform:translateY(10px);pointer-events:none;transition:.22s ease;z-index:99}
+.toast.show{opacity:1;transform:none}
+@media (max-width: 1080px){
+  .tool-card{grid-column:span 6}
+  .page-grid{grid-template-columns:1fr}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width: 720px){
+  .topbar{border-radius:28px}
+  .topbar-inner{flex-direction:column;align-items:stretch}
+  .toplinks{justify-content:flex-start}
+  .hero-panel{padding:24px;border-radius:32px}
+  .tool-card{grid-column:span 12}
+  .cards{grid-template-columns:1fr}
+  .field-grid,.kpi-grid{grid-template-columns:1fr}
+  .wrap{width:min(calc(100% - 22px), var(--max))}
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <div class="logo">T</div>
+        <div>
+          <strong>ToolSuite Studio</strong>
+          <span>JSON 處理工具</span>
+        </div>
+      </a>
+      <nav class="toplinks">
+        <a href="index.html">總覽</a>
+        
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero reveal">
+      <div class="hero-panel">
+        <span class="eyebrow">獨立 HTML 工具頁 · 專業 UI System · 細膩互動與動畫</span>
+        <h2>看 API 資料、整理設定檔、檢查格式錯誤，這頁就是順手。</h2>
+        <p>JSON 工具如果只是把內容 prettify 很容易看起來廉價，這版多做了格式化、壓縮、錯誤提示與鍵值統計，讓整體更像真正的開發工具。</p>
+      </div>
+    </section>
+    
+<section class="page-grid reveal">
+  <section class="panel">
+    <h3>JSON 輸入區</h3>
+    <p>可以貼上 API response、設定檔或任意 JSON 物件內容。</p>
+    <textarea id="jsonInput" class="textarea mono">{"name":"ToolSuite Studio","modules":["json","text","color"],"public":true}</textarea>
+    <div class="hero-actions">
+      <button class="btn btn-primary" id="formatJsonBtn">格式化</button>
+      <button class="btn btn-secondary" id="minifyJsonBtn">壓縮</button>
+      <button class="btn btn-secondary" id="validateJsonBtn">驗證</button>
+      <button class="btn btn-ghost" id="copyJsonBtn">複製輸出</button>
+    </div>
+  </section>
+  <aside class="panel">
+    <h3>輸出與摘要</h3>
+    <p>這裡會顯示處理後的結果與 JSON 概況。</p>
+    <div class="result"><div class="result-title">處理結果</div><div class="result-value mono" id="jsonOutput" style="font-size:14px;line-height:1.75;max-height:220px;overflow:auto;white-space:pre-wrap">等待操作...</div><div class="result-sub" id="jsonHint">目前尚未驗證。</div></div>
+    <div class="metric-list">
+      <div class="metric"><span>最外層型別</span><strong id="jsonType">—</strong></div>
+      <div class="metric"><span>鍵數量</span><strong id="jsonKeys">—</strong></div>
+      <div class="metric"><span>字元長度</span><strong id="jsonLength">—</strong></div>
+    </div>
+  </aside>
+</section>
+<script>
+  const jsonInput = document.getElementById('jsonInput');
+  const jsonOutput = document.getElementById('jsonOutput');
+  const jsonHint = document.getElementById('jsonHint');
+  function inspect(parsed){
+    jsonType.textContent = Array.isArray(parsed) ? 'Array' : typeof parsed === 'object' && parsed ? 'Object' : typeof parsed;
+    jsonKeys.textContent = typeof parsed === 'object' && parsed ? Object.keys(parsed).length : 0;
+    jsonLength.textContent = jsonInput.value.length;
+  }
+  function parseOrFail(){
+    try { const parsed = JSON.parse(jsonInput.value); inspect(parsed); return parsed; }
+    catch(err){ jsonHint.textContent = '格式錯誤：' + err.message; showToast('JSON 格式有誤'); throw err; }
+  }
+  document.getElementById('formatJsonBtn').onclick = ()=>{ try{ const p = parseOrFail(); jsonOutput.textContent = JSON.stringify(p,null,2); jsonHint.textContent = '已格式化完成。'; }catch{} };
+  document.getElementById('minifyJsonBtn').onclick = ()=>{ try{ const p = parseOrFail(); jsonOutput.textContent = JSON.stringify(p); jsonHint.textContent = '已壓縮完成。'; }catch{} };
+  document.getElementById('validateJsonBtn').onclick = ()=>{ try{ parseOrFail(); jsonOutput.textContent = 'JSON 有效，可安全解析。'; jsonHint.textContent = '驗證成功。'; }catch{} };
+  document.getElementById('copyJsonBtn').onclick = ()=>copyText(jsonOutput.textContent);
+  document.getElementById('formatJsonBtn').click();
+</script>
+
+    <footer class="footer">ToolSuite Studio · 靜態網站工具集合 · HTML / CSS / JavaScript</footer>
+  </main>
+  <div id="toast" class="toast"></div>
+  <script>
+function showToast(message){
+  const t = document.getElementById('toast');
+  if(!t) return;
+  t.textContent = message;
+  t.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(()=>t.classList.remove('show'), 1500);
+}
+function copyText(text){
+  navigator.clipboard.writeText(text).then(()=>showToast('已複製到剪貼簿')).catch(()=>showToast('複製失敗'));
+}
+function setupReveal(){
+  const items = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if(entry.isIntersecting){ entry.target.classList.add('in'); }
+    });
+  }, {threshold: .08});
+  items.forEach(el=>io.observe(el));
+}
+document.addEventListener('DOMContentLoaded', setupReveal);
+</script>
+</body>
+</html>

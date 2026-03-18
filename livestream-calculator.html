@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>直播收益數據分析 ｜ ToolSuite Studio</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <style>
+    /* =========================================
+       Design System & Variables
+       ========================================= */
+    :root {
+      --bg-base: #f8fafc;
+      --bg-surface: rgba(255, 255, 255, 0.75);
+      --bg-surface-solid: #ffffff;
+      
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      
+      --border-light: rgba(226, 232, 240, 0.8);
+      --border-strong: rgba(203, 213, 225, 0.9);
+      
+      --brand-primary: #4f46e5;     /* Indigo */
+      --brand-secondary: #7c3aed;   /* Violet */
+      --brand-accent: #0ea5e9;      /* Sky */
+      --brand-success: #10b981;     /* Emerald */
+      --brand-surface: #eef2ff;
+      
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
+      --shadow-card: 0 20px 40px -8px rgba(79, 70, 229, 0.08), 0 10px 15px -3px rgba(0, 0, 0, 0.03);
+      
+      --radius-sm: 8px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-xl: 32px;
+      --radius-pill: 9999px;
+      
+      --transition-spring: 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      --transition-fast: 0.2s ease;
+      
+      --max-width: 1200px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      color: var(--text-primary);
+      background-color: var(--bg-base);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 15% 0%, rgba(79, 70, 229, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 85% 30%, rgba(14, 165, 233, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.04) 0%, transparent 50%);
+      background-attachment: fixed;
+    }
+
+    body::before {
+      content: "";
+      position: fixed; inset: 0; pointer-events: none; z-index: -1;
+      background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+      background-size: 32px 32px;
+      opacity: 0.4;
+      mask-image: linear-gradient(180deg, black 0%, transparent 80%);
+      -webkit-mask-image: linear-gradient(180deg, black 0%, transparent 80%);
+    }
+
+    a { text-decoration: none; color: inherit; }
+    button, input, select { font: inherit; outline: none; }
+    button { cursor: pointer; }
+    
+    .wrap { width: min(calc(100% - 40px), var(--max-width)); margin: 0 auto; position: relative; }
+
+    /* =========================================
+       Navbar (Glassmorphism)
+       ========================================= */
+    .topbar {
+      position: sticky; top: 16px; z-index: 50; margin: 16px auto 0;
+      width: min(calc(100% - 32px), var(--max-width));
+      background: rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-pill);
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow var(--transition-fast);
+    }
+    .topbar:hover { box-shadow: var(--shadow-md); }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 8px 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+      color: white; display: grid; place-items: center; font-size: 20px; font-weight: 800;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+    }
+    .brand-text { display: flex; flex-direction: column; justify-content: center; }
+    .brand h1, .brand strong { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); }
+    .brand span { font-size: 11px; color: var(--text-secondary); font-weight: 500; letter-spacing: 0.02em; }
+    
+    .toplinks { display: flex; gap: 4px; }
+    .toplinks a {
+      padding: 8px 16px; border-radius: var(--radius-pill);
+      font-size: 14px; font-weight: 600; color: var(--text-secondary);
+      transition: var(--transition-fast);
+    }
+    .toplinks a:hover { background: var(--bg-surface-solid); color: var(--brand-primary); box-shadow: var(--shadow-sm); }
+
+    /* =========================================
+       Hero Section
+       ========================================= */
+    .hero { padding: 60px 0 40px; text-align: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: var(--radius-pill);
+      background: var(--brand-surface); color: var(--brand-primary);
+      font-size: 13px; font-weight: 700; letter-spacing: 0.04em; border: 1px solid rgba(79, 70, 229, 0.1);
+      margin-bottom: 24px; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.05);
+    }
+    .hero h2 {
+      margin: 0 auto; font-size: clamp(32px, 5vw, 56px); font-weight: 900; line-height: 1.1; letter-spacing: -0.04em;
+      max-width: 800px; text-wrap: balance;
+    }
+    .text-gradient {
+      background: linear-gradient(135deg, var(--text-primary) 30%, var(--brand-primary) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .hero p {
+      margin: 20px auto 0; max-width: 650px; color: var(--text-secondary); font-size: 16px; line-height: 1.7; text-wrap: balance;
+    }
+
+    /* =========================================
+       Workspace Grid
+       ========================================= */
+    .workspace {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding-bottom: 80px;
+    }
+    .panel {
+      background: var(--bg-surface-solid); border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-md);
+      display: flex; flex-direction: column; position: relative; overflow: hidden;
+    }
+    .panel-header { margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-start; }
+    .panel-header h3 { margin: 0 0 8px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+    .panel-header h3 i { color: var(--brand-primary); }
+    .panel-header p { margin: 0; color: var(--text-secondary); font-size: 14px; }
+
+    /* =========================================
+       Form & Inputs
+       ========================================= */
+    .form-section {
+      padding-bottom: 24px; margin-bottom: 24px; border-bottom: 1px dashed var(--border-light);
+    }
+    .form-section:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+    .form-section-title {
+      font-size: 13px; font-weight: 700; color: var(--text-tertiary); text-transform: uppercase;
+      letter-spacing: 0.05em; margin-bottom: 16px; display: flex; align-items: center; gap: 6px;
+    }
+
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    
+    .field { display: flex; flex-direction: column; gap: 8px; }
+    .label { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    
+    .input-wrapper {
+      position: relative; display: flex; align-items: center;
+      background: var(--bg-base); border: 1px solid var(--border-light);
+      border-radius: var(--radius-md); transition: var(--transition-fast);
+    }
+    .input-wrapper:focus-within {
+      border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); background: var(--bg-surface-solid);
+    }
+    .input-prefix {
+      position: absolute; left: 16px; color: var(--text-tertiary); font-size: 14px; font-weight: 600; pointer-events: none;
+    }
+    .input-suffix {
+      position: absolute; right: 16px; color: var(--text-tertiary); font-size: 14px; font-weight: 500; pointer-events: none;
+    }
+    
+    .input {
+      width: 100%; min-height: 48px; border: none; background: transparent;
+      padding: 0 16px; font-size: 15px; color: var(--text-primary); font-weight: 500; font-family: 'Fira Code', 'Inter', monospace;
+    }
+    .input.has-prefix { padding-left: 36px; }
+    .input.has-suffix { padding-right: 36px; }
+
+    /* 動作按鈕 */
+    .action-btn {
+      padding: 8px 16px; border-radius: var(--radius-pill); font-size: 13px; font-weight: 600;
+      background: var(--brand-surface); color: var(--brand-primary); border: 1px solid rgba(79, 70, 229, 0.1);
+      display: inline-flex; align-items: center; gap: 6px; transition: var(--transition-fast);
+    }
+    .action-btn:hover { background: var(--brand-primary); color: white; transform: translateY(-1px); }
+
+    /* =========================================
+       Metric Cards (Results Dashboard)
+       ========================================= */
+    .metrics-container { display: flex; flex-direction: column; gap: 16px; height: 100%; }
+    
+    /* 總收益大卡片 */
+    .hero-metric {
+      background: linear-gradient(135deg, var(--text-primary), #1e293b);
+      border-radius: var(--radius-lg); padding: 32px 24px; color: white;
+      display: flex; flex-direction: column; position: relative; overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+    .hero-metric::after {
+      content: ""; position: absolute; right: -40px; top: -40px; width: 200px; height: 200px;
+      border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0.1), transparent 70%); pointer-events: none;
+    }
+    .hm-title { font-size: 14px; font-weight: 600; color: #94a3b8; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .hm-value { font-size: 42px; font-weight: 900; letter-spacing: -0.04em; line-height: 1.1; margin-bottom: 16px; }
+    .hm-desc { font-size: 14px; color: #cbd5e1; line-height: 1.6; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.1); }
+
+    /* 小數據卡片網格 */
+    .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    
+    .metric-card {
+      background: var(--bg-base); border: 1px solid var(--border-light);
+      border-radius: var(--radius-md); padding: 16px;
+      display: flex; flex-direction: column; transition: var(--transition-fast);
+    }
+    .metric-card:hover { border-color: var(--border-strong); background: var(--bg-surface-solid); }
+    
+    .mc-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .mc-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+    .mc-icon { color: var(--text-tertiary); font-size: 16px; }
+    
+    .mc-value { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); }
+    
+    /* 色彩標籤 */
+    .highlight-indigo .mc-value { color: var(--brand-primary); }
+    .highlight-emerald .mc-value { color: var(--brand-success); }
+
+    /* =========================================
+       Animations & Shared
+       ========================================= */
+    .reveal { opacity: 0; transform: translateY(20px); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+    .reveal.in { opacity: 1; transform: none; }
+    
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--text-primary); color: white; padding: 12px 24px;
+      border-radius: var(--radius-pill); font-weight: 500; font-size: 14px;
+      box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none;
+      transition: all var(--transition-spring); z-index: 100; display: flex; align-items: center; gap: 8px;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .footer { padding: 40px 0; text-align: center; color: var(--text-tertiary); font-size: 14px; font-weight: 500; }
+
+    /* RWD */
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+      .field-grid { grid-template-columns: 1fr; }
+      .hero h2 { font-size: 32px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <div class="logo"><i class="ph-bold ph-toolbox"></i></div>
+        <div class="brand-text">
+          <strong>ToolSuite Studio</strong>
+          <span>數位工作台</span>
+        </div>
+      </a>
+      <nav class="toplinks">
+        <a href="index.html">總覽</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    
+    <section class="hero reveal">
+      <span class="eyebrow"><i class="ph-fill ph-chart-bar"></i> 創作者營收預測儀表板</span>
+      <h2 class="text-gradient">秒懂你的流量變現潛力。</h2>
+      <p>結合「直播打賞模型」與「流量導購模型」，輸入預估參數，即可即時試算總淨利、平台抽成與預估客單轉換價值，為下一場直播擬定精確策略。</p>
+    </section>
+    
+    <section class="workspace reveal" style="transition-delay: 0.1s;">
+      
+      <aside class="panel">
+        <div class="panel-header">
+          <div>
+            <h3><i class="ph-duotone ph-sliders-horizontal"></i> 變現參數設定</h3>
+            <p>輸入本場預估的基礎數據，右側將即時試算。</p>
+          </div>
+          <button class="action-btn" id="fillLiveSample">
+            <i class="ph-bold ph-lightning"></i> 帶入高標範例
+          </button>
+        </div>
+        
+        <div class="form-section">
+          <div class="form-section-title"><i class="ph-bold ph-gift"></i> 打賞與分潤模型</div>
+          <div class="field-grid">
+            <label class="field">
+              <span class="label">本場收到虛擬幣 / 鑽石</span>
+              <div class="input-wrapper">
+                <span class="input-prefix">♦</span>
+                <input class="input has-prefix" id="diamonds" type="number" value="120000" min="0" />
+              </div>
+            </label>
+            <label class="field">
+              <span class="label">幣值匯率 (台幣)</span>
+              <div class="input-wrapper">
+                <span class="input-prefix">NT$</span>
+                <input class="input has-prefix" id="diamondValue" type="number" step="0.01" value="0.42" min="0" />
+              </div>
+            </label>
+            <label class="field">
+              <span class="label">平台抽成比例</span>
+              <div class="input-wrapper">
+                <input class="input has-suffix" id="platformFee" type="number" step="1" value="50" min="0" max="100" />
+                <span class="input-suffix">%</span>
+              </div>
+            </label>
+            <label class="field">
+              <span class="label">直播總時長</span>
+              <div class="input-wrapper">
+                <input class="input has-suffix" id="hours" type="number" step="0.5" value="3" min="0.5" />
+                <span class="input-suffix">小時</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title"><i class="ph-bold ph-shopping-cart"></i> 流量與導購模型</div>
+          <div class="field-grid">
+            <label class="field">
+              <span class="label">預估平均觀看人數</span>
+              <div class="input-wrapper">
+                <i class="ph ph-users input-prefix"></i>
+                <input class="input has-prefix" id="viewers" type="number" value="42000" min="0" />
+              </div>
+            </label>
+            <label class="field">
+              <span class="label">商品客單價 (AOV)</span>
+              <div class="input-wrapper">
+                <span class="input-prefix">NT$</span>
+                <input class="input has-prefix" id="aov" type="number" value="790" min="0" />
+              </div>
+            </label>
+            <label class="field">
+              <span class="label">停留互動率</span>
+              <div class="input-wrapper">
+                <input class="input has-suffix" id="engagement" type="number" step="0.1" value="7.5" min="0" max="100" />
+                <span class="input-suffix">%</span>
+              </div>
+            </label>
+            <label class="field">
+              <span class="label">導購轉換率</span>
+              <div class="input-wrapper">
+                <input class="input has-suffix" id="conversion" type="number" step="0.1" value="1.8" min="0" max="100" />
+                <span class="input-suffix">%</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+      </aside>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h3><i class="ph-duotone ph-chart-pie-slice"></i> 收益分析報告</h3>
+            <p>已為您結算打賞淨利與導購營收。</p>
+          </div>
+        </div>
+        
+        <div class="metrics-container">
+          
+          <div class="hero-metric">
+            <div class="hm-title"><i class="ph-bold ph-wallet"></i> 預估主播總營收 (實拿)</div>
+            <div class="hm-value" id="liveTakeHome">NT$ 0</div>
+            <div class="hm-desc" id="liveSummary">
+              等待輸入數據以進行推估...
+            </div>
+          </div>
+
+          <div class="metric-grid">
+            
+            <div class="metric-card">
+              <div class="mc-header">
+                <span class="mc-title">打賞總值 (Gross)</span>
+                <i class="ph-fill ph-coin mc-icon" style="color: #cbd5e1;"></i>
+              </div>
+              <div class="mc-value" id="liveGross">NT$ 0</div>
+            </div>
+
+            <div class="metric-card highlight-indigo">
+              <div class="mc-header">
+                <span class="mc-title">打賞實拿 (Net)</span>
+                <i class="ph-fill ph-hand-coins mc-icon" style="color: var(--brand-primary);"></i>
+              </div>
+              <div class="mc-value" id="liveNet">NT$ 0</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="mc-header">
+                <span class="mc-title">預估有效互動數</span>
+                <i class="ph-fill ph-users-three mc-icon" style="color: #cbd5e1;"></i>
+              </div>
+              <div class="mc-value" id="liveEngaged">0 人</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="mc-header">
+                <span class="mc-title">預估成單數</span>
+                <i class="ph-fill ph-package mc-icon" style="color: #cbd5e1;"></i>
+              </div>
+              <div class="mc-value" id="liveOrders">0 單</div>
+            </div>
+
+            <div class="metric-card highlight-emerald" style="grid-column: span 2;">
+              <div class="mc-header">
+                <span class="mc-title">預估導購總營收 (Sales)</span>
+                <i class="ph-fill ph-trend-up mc-icon" style="color: var(--brand-success);"></i>
+              </div>
+              <div class="mc-value" id="liveSales">NT$ 0</div>
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+    </section>
+
+    <footer class="footer">
+      <p>&copy; 2026 ToolSuite Studio. Crafted with precision.</p>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast">
+    <i class="ph-fill ph-check-circle" style="color: #34d399; font-size: 18px;"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    // === DOM 元素綁定 ===
+    const diamondsEl = document.getElementById('diamonds');
+    const diamondValue = document.getElementById('diamondValue');
+    const platformFee = document.getElementById('platformFee');
+    const hoursEl = document.getElementById('hours');
+    
+    const viewersEl = document.getElementById('viewers');
+    const engagementEl = document.getElementById('engagement');
+    const aovEl = document.getElementById('aov');
+    const conversionEl = document.getElementById('conversion');
+    
+    // Output Elements
+    const liveTakeHome = document.getElementById('liveTakeHome');
+    const liveSummary = document.getElementById('liveSummary');
+    const liveGross = document.getElementById('liveGross');
+    const liveNet = document.getElementById('liveNet');
+    const liveEngaged = document.getElementById('liveEngaged');
+    const liveOrders = document.getElementById('liveOrders');
+    const liveSales = document.getElementById('liveSales');
+
+    // === 格式化工具 ===
+    // 貨幣格式 (無小數點)
+    const money = n => new Intl.NumberFormat('zh-TW', { 
+      style: 'currency', 
+      currency: 'TWD', 
+      maximumFractionDigits: 0 
+    }).format(n);
+    
+    // 千分位數字
+    const num = n => new Intl.NumberFormat('zh-TW').format(Math.round(n));
+
+    // === 核心運算邏輯 ===
+    function calculateLiveRevenue() {
+      // 1. 取得打賞參數
+      const diamonds = Number(diamondsEl.value) || 0;
+      const dValue = Number(diamondValue.value) || 0;
+      const feePercent = (Number(platformFee.value) || 0) / 100;
+      const hours = Number(hoursEl.value) || 1; // 避免除以 0
+
+      // 2. 取得導購參數
+      const viewers = Number(viewersEl.value) || 0;
+      const engageRate = (Number(engagementEl.value) || 0) / 100;
+      const aov = Number(aovEl.value) || 0;
+      const convRate = (Number(conversionEl.value) || 0) / 100;
+
+      // 3. 計算打賞收益
+      const grossDonation = diamonds * dValue;
+      const netDonation = grossDonation * (1 - feePercent);
+      const hourlyWage = netDonation / Math.max(hours, 0.1);
+
+      // 4. 計算導購收益
+      const engagedUsers = viewers * engageRate;
+      const orders = engagedUsers * convRate;
+      const salesRevenue = orders * aov;
+
+      // 5. 總收益
+      const totalTakeHome = netDonation + salesRevenue;
+
+      // 6. 渲染畫面
+      liveTakeHome.textContent = money(totalTakeHome);
+      liveGross.textContent = money(grossDonation);
+      liveNet.textContent = money(netDonation);
+      
+      liveEngaged.textContent = `${num(engagedUsers)} 人`;
+      liveOrders.textContent = `${num(orders)} 單`;
+      liveSales.textContent = money(salesRevenue);
+
+      // 動態摘要文案
+      liveSummary.innerHTML = `
+        本場直播平均每小時純利約 <strong>${money(hourlyWage)}</strong>。<br>
+        其中打賞佔比 <strong>${totalTakeHome > 0 ? Math.round((netDonation/totalTakeHome)*100) : 0}%</strong>，導購佔比 <strong>${totalTakeHome > 0 ? Math.round((salesRevenue/totalTakeHome)*100) : 0}%</strong>。
+      `;
+    }
+
+    // === 事件綁定 ===
+    // 綁定所有 input 實現即時連動
+    document.querySelectorAll('.input').forEach(input => {
+      input.addEventListener('input', calculateLiveRevenue);
+    });
+
+    // 載入範例資料按鈕
+    document.getElementById('fillLiveSample').addEventListener('click', () => {
+      diamondsEl.value = 380000;
+      diamondValue.value = 0.42;
+      platformFee.value = 50;
+      hoursEl.value = 4.5;
+      
+      viewersEl.value = 96000;
+      engagementEl.value = 10.8;
+      aovEl.value = 1280;
+      conversionEl.value = 2.3;
+      
+      calculateLiveRevenue();
+      showToast('已載入 S 級主播高峰場範例');
+    });
+
+    // === Toast 通知與入場動畫 ===
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      if(!toast) return;
+      
+      msgEl.textContent = message;
+      toast.classList.add('show');
+      
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    function setupReveal() {
+      const items = document.querySelectorAll('.reveal');
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1, rootMargin: "0px 0px -50px 0px" });
+      items.forEach(el => observer.observe(el));
+    }
+
+    // 初始化執行
+    document.addEventListener('DOMContentLoaded', () => {
+      setupReveal();
+      calculateLiveRevenue();
+    });
+  </script>
+</body>
+</html>

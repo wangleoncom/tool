@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>專案排程與日期推算 ｜ ToolSuite Studio</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <style>
+    /* =========================================
+       Design System & Variables
+       ========================================= */
+    :root {
+      --bg-base: #f8fafc;
+      --bg-surface: rgba(255, 255, 255, 0.75);
+      --bg-surface-solid: #ffffff;
+      
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      
+      --border-light: rgba(226, 232, 240, 0.8);
+      --border-strong: rgba(203, 213, 225, 0.9);
+      
+      --brand-primary: #4f46e5;
+      --brand-secondary: #7c3aed;
+      --brand-accent: #0ea5e9;
+      --brand-surface: #eef2ff;
+      
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
+      --shadow-card: 0 20px 40px -8px rgba(79, 70, 229, 0.08), 0 10px 15px -3px rgba(0, 0, 0, 0.03);
+      
+      --radius-sm: 8px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-xl: 32px;
+      --radius-pill: 9999px;
+      
+      --transition-spring: 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      --transition-fast: 0.2s ease;
+      
+      --max-width: 1200px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      color: var(--text-primary);
+      background-color: var(--bg-base);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 15% 0%, rgba(79, 70, 229, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 85% 30%, rgba(14, 165, 233, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 50% 100%, rgba(124, 58, 237, 0.04) 0%, transparent 50%);
+      background-attachment: fixed;
+    }
+
+    body::before {
+      content: "";
+      position: fixed; inset: 0; pointer-events: none; z-index: -1;
+      background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+      background-size: 32px 32px;
+      opacity: 0.4;
+      mask-image: linear-gradient(180deg, black 0%, transparent 80%);
+      -webkit-mask-image: linear-gradient(180deg, black 0%, transparent 80%);
+    }
+
+    a { text-decoration: none; color: inherit; }
+    button, input, select { font: inherit; outline: none; }
+    button { cursor: pointer; }
+    
+    .wrap { width: min(calc(100% - 40px), var(--max-width)); margin: 0 auto; position: relative; }
+
+    /* =========================================
+       Navbar (Glassmorphism)
+       ========================================= */
+    .topbar {
+      position: sticky; top: 16px; z-index: 50; margin: 16px auto 0;
+      width: min(calc(100% - 32px), var(--max-width));
+      background: rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-pill);
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow var(--transition-fast);
+    }
+    .topbar:hover { box-shadow: var(--shadow-md); }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 8px 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+      color: white; display: grid; place-items: center; font-size: 20px; font-weight: 800;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+    }
+    .brand-text { display: flex; flex-direction: column; justify-content: center; }
+    .brand h1, .brand strong { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); }
+    .brand span { font-size: 11px; color: var(--text-secondary); font-weight: 500; letter-spacing: 0.02em; }
+    
+    .toplinks { display: flex; gap: 4px; }
+    .toplinks a {
+      padding: 8px 16px; border-radius: var(--radius-pill);
+      font-size: 14px; font-weight: 600; color: var(--text-secondary);
+      transition: var(--transition-fast);
+    }
+    .toplinks a:hover { background: var(--bg-surface-solid); color: var(--brand-primary); box-shadow: var(--shadow-sm); }
+
+    /* =========================================
+       Hero Section
+       ========================================= */
+    .hero { padding: 60px 0 40px; text-align: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: var(--radius-pill);
+      background: var(--brand-surface); color: var(--brand-primary);
+      font-size: 13px; font-weight: 700; letter-spacing: 0.04em; border: 1px solid rgba(79, 70, 229, 0.1);
+      margin-bottom: 24px; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.05);
+    }
+    .hero h2 {
+      margin: 0 auto; font-size: clamp(32px, 5vw, 56px); font-weight: 900; line-height: 1.1; letter-spacing: -0.04em;
+      max-width: 800px; text-wrap: balance;
+    }
+    .text-gradient {
+      background: linear-gradient(135deg, var(--text-primary) 30%, var(--brand-primary) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .hero p {
+      margin: 20px auto 0; max-width: 600px; color: var(--text-secondary); font-size: 16px; line-height: 1.7; text-wrap: balance;
+    }
+
+    /* =========================================
+       Workspace Grid
+       ========================================= */
+    .workspace {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding-bottom: 80px;
+    }
+    .panel {
+      background: var(--bg-surface-solid); border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-md);
+      display: flex; flex-direction: column; position: relative; overflow: hidden;
+    }
+    .panel-header { margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; }
+    .panel-header h3 { margin: 0 0 8px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+    .panel-header h3 i { color: var(--brand-primary); }
+    .panel-header p { margin: 0; color: var(--text-secondary); font-size: 14px; }
+
+    /* =========================================
+       Form & Inputs
+       ========================================= */
+    .form-section {
+      padding-bottom: 24px; margin-bottom: 24px; border-bottom: 1px dashed var(--border-light);
+    }
+    .form-section:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+    .form-section-title {
+      font-size: 13px; font-weight: 700; color: var(--text-tertiary); text-transform: uppercase;
+      letter-spacing: 0.05em; margin-bottom: 16px; display: flex; align-items: center; gap: 6px;
+    }
+
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .field-grid.full { grid-template-columns: 1fr; }
+    
+    .field { display: flex; flex-direction: column; gap: 8px; }
+    .label { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    
+    .input-wrapper {
+      position: relative; display: flex; align-items: center;
+      background: var(--bg-base); border: 1px solid var(--border-light);
+      border-radius: var(--radius-md); transition: var(--transition-fast);
+    }
+    .input-wrapper:focus-within {
+      border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); background: var(--bg-surface-solid);
+    }
+    .input-wrapper i {
+      position: absolute; left: 16px; color: var(--text-tertiary); font-size: 18px; pointer-events: none;
+    }
+    .input {
+      width: 100%; min-height: 48px; border: none; background: transparent;
+      padding: 0 16px 0 44px; font-size: 15px; color: var(--text-primary); font-weight: 500;
+    }
+    .input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.6; transition: 0.2s; }
+    .input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
+
+    /* =========================================
+       Metric Cards (Results)
+       ========================================= */
+    .metrics-container { display: flex; flex-direction: column; gap: 16px; height: 100%; }
+    
+    .metric-card {
+      background: var(--bg-base); border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg); padding: 24px;
+      display: flex; flex-direction: column; justify-content: center;
+      transition: all var(--transition-spring); position: relative; overflow: hidden;
+    }
+    .metric-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-card); background: var(--bg-surface-solid); border-color: rgba(79, 70, 229, 0.2); }
+    
+    /* 背景裝飾 */
+    .metric-card::after {
+      content: ""; position: absolute; right: -20px; top: -20px; width: 100px; height: 100px;
+      border-radius: 50%; opacity: 0.1; pointer-events: none;
+    }
+    .mc-indigo::after { background: radial-gradient(circle, var(--brand-primary), transparent 70%); }
+    .mc-sky::after { background: radial-gradient(circle, var(--brand-accent), transparent 70%); }
+    .mc-violet::after { background: radial-gradient(circle, var(--brand-secondary), transparent 70%); }
+
+    .mc-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .mc-icon {
+      width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: 18px;
+    }
+    .mc-indigo .mc-icon { background: var(--brand-surface); color: var(--brand-primary); }
+    .mc-sky .mc-icon { background: #e0f2fe; color: var(--brand-accent); }
+    .mc-violet .mc-icon { background: #f5f3ff; color: var(--brand-secondary); }
+
+    .mc-title { font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+    
+    .mc-value { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; color: var(--text-primary); line-height: 1.2; }
+    .mc-value span { font-size: 18px; font-weight: 600; color: var(--text-tertiary); margin-left: 4px; }
+    
+    .mc-subtitle { font-size: 13px; color: var(--text-tertiary); margin-top: 4px; font-weight: 500; }
+
+    /* =========================================
+       Animations & Shared
+       ========================================= */
+    .reveal { opacity: 0; transform: translateY(20px); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+    .reveal.in { opacity: 1; transform: none; }
+    .footer { padding: 40px 0; text-align: center; color: var(--text-tertiary); font-size: 14px; font-weight: 500; }
+
+    /* RWD */
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+      .field-grid { grid-template-columns: 1fr; }
+      .hero h2 { font-size: 32px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <div class="logo"><i class="ph-bold ph-toolbox"></i></div>
+        <div class="brand-text">
+          <strong>ToolSuite Studio</strong>
+          <span>數位工作台</span>
+        </div>
+      </a>
+      <nav class="toplinks">
+        <a href="index.html">總覽</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    
+    <section class="hero reveal">
+      <span class="eyebrow"><i class="ph-fill ph-calendar-check"></i> 專案經理與獨立開發者必備</span>
+      <h2 class="text-gradient">精準掌控每個 Milestone。</h2>
+      <p>告別手動翻日曆。整合倒數計時、日期區間與工作日推算，一秒抓出精確的專案時程與最終交付節點。</p>
+    </section>
+    
+    <section class="workspace reveal" style="transition-delay: 0.1s;">
+      
+      <aside class="panel">
+        <div class="panel-header">
+          <div>
+            <h3><i class="ph-duotone ph-sliders-horizontal"></i> 排程參數設定</h3>
+            <p>輸入專案節點，右側面板將即時為您結算。</p>
+          </div>
+        </div>
+        
+        <div class="form-section">
+          <div class="form-section-title"><i class="ph-bold ph-target"></i> 里程碑倒數</div>
+          <div class="field-grid">
+            <label class="field">
+              <span class="label">事件名稱</span>
+              <div class="input-wrapper">
+                <i class="ph ph-text-aa"></i>
+                <input class="input" id="eventName" type="text" value="V2.0 產品上線" placeholder="輸入專案名稱" />
+              </div>
+            </label>
+            <label class="field">
+              <span class="label">目標日期</span>
+              <div class="input-wrapper">
+                <i class="ph ph-calendar-blank"></i>
+                <input class="input" id="targetDate" type="date" />
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title"><i class="ph-bold ph-arrows-left-right"></i> 日期區間計算</div>
+          <div class="field-grid">
+            <label class="field">
+              <span class="label">起始日期</span>
+              <div class="input-wrapper">
+                <i class="ph ph-calendar-plus"></i>
+                <input class="input" id="startDate" type="date" />
+              </div>
+            </label>
+            <label class="field">
+              <span class="label">結束日期</span>
+              <div class="input-wrapper">
+                <i class="ph ph-calendar-check"></i>
+                <input class="input" id="endDate" type="date" />
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title"><i class="ph-bold ph-briefcase"></i> 交付日推算 (跳過週末)</div>
+          <div class="field-grid">
+            <label class="field">
+              <span class="label">起算日期</span>
+              <div class="input-wrapper">
+                <i class="ph ph-flag"></i>
+                <input class="input" id="workdayStart" type="date" />
+              </div>
+            </label>
+            <label class="field">
+              <span class="label">所需工作天數</span>
+              <div class="input-wrapper">
+                <i class="ph ph-hash"></i>
+                <input class="input" id="workdays" type="number" value="14" min="0" />
+              </div>
+            </label>
+          </div>
+        </div>
+
+      </aside>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h3><i class="ph-duotone ph-chart-line-up"></i> 結算儀表板</h3>
+            <p>您的排程摘要已更新。</p>
+          </div>
+        </div>
+        
+        <div class="metrics-container">
+          
+          <div class="metric-card mc-indigo">
+            <div class="mc-header">
+              <div class="mc-icon"><i class="ph-bold ph-hourglass-high"></i></div>
+              <span class="mc-title" id="displayEventName">距離 V2.0 產品上線</span>
+            </div>
+            <div class="mc-value" id="countdownValue">--<span>天</span></div>
+            <div class="mc-subtitle" id="countdownSub">準備衝刺</div>
+          </div>
+
+          <div class="metric-card mc-sky">
+            <div class="mc-header">
+              <div class="mc-icon"><i class="ph-bold ph-ruler"></i></div>
+              <span class="mc-title">總耗時區間</span>
+            </div>
+            <div class="mc-value" id="diffValue">--<span>天</span></div>
+            <div class="mc-subtitle">包含週末與國定假日</div>
+          </div>
+
+          <div class="metric-card mc-violet">
+            <div class="mc-header">
+              <div class="mc-icon"><i class="ph-bold ph-rocket-launch"></i></div>
+              <span class="mc-title">預計交付日期</span>
+            </div>
+            <div class="mc-value" id="workdayValue">---- / -- / --</div>
+            <div class="mc-subtitle" id="workdaySub">已自動排除週末例假日</div>
+          </div>
+
+        </div>
+      </section>
+
+    </section>
+
+    <footer class="footer">
+      <p>&copy; 2026 ToolSuite Studio. Crafted with precision.</p>
+    </footer>
+  </main>
+
+  <script>
+    // === 初始化日期與 DOM 綁定 ===
+    const today = new Date();
+    // 解決時區偏移，格式化為 YYYY-MM-DD
+    const yyyyMmDd = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    
+    // DOM Elements - Inputs
+    const eventName = document.getElementById('eventName');
+    const targetDate = document.getElementById('targetDate');
+    const startDate = document.getElementById('startDate');
+    const endDate = document.getElementById('endDate');
+    const workdayStart = document.getElementById('workdayStart');
+    const workdays = document.getElementById('workdays');
+    
+    // DOM Elements - Outputs
+    const displayEventName = document.getElementById('displayEventName');
+    const countdownValue = document.getElementById('countdownValue');
+    const countdownSub = document.getElementById('countdownSub');
+    const diffValue = document.getElementById('diffValue');
+    const workdayValue = document.getElementById('workdayValue');
+    const workdaySub = document.getElementById('workdaySub');
+
+    // 設定預設值
+    targetDate.value = yyyyMmDd(new Date(today.getTime() + 1000 * 60 * 60 * 24 * 14)); // 預設 14 天後
+    startDate.value = yyyyMmDd(today);
+    endDate.value = yyyyMmDd(new Date(today.getTime() + 1000 * 60 * 60 * 24 * 30));    // 預設 30 天區間
+    workdayStart.value = yyyyMmDd(today);
+
+    // === 核心運算邏輯 ===
+
+    // 排除週末，推算未來工作日
+    function calculateWorkdays(startDateStr, daysToAdd) {
+      let d = new Date(startDateStr + 'T00:00:00');
+      let addedDays = 0;
+      while (addedDays < daysToAdd) {
+        d.setDate(d.getDate() + 1);
+        const dayOfWeek = d.getDay();
+        // 0 是週日, 6 是週六
+        if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+          addedDays++;
+        }
+      }
+      return d;
+    }
+
+    // 格式化輸出用的日期 (例如：2026 年 04 月 15 日)
+    function formatPrettyDate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      const dayNames = ['日', '一', '二', '三', '四', '五', '六'];
+      const dayStr = dayNames[dateObj.getDay()];
+      return {
+        main: `${y} / ${m} / ${d}`,
+        sub: `當天為星期${dayStr}`
+      };
+    }
+
+    // 主計算與渲染函數
+    function calculateAndRender() {
+      // 1. 里程碑倒數
+      const eventText = eventName.value.trim() || '目標里程碑';
+      displayEventName.textContent = `距離「${eventText}」`;
+      
+      const target = new Date(targetDate.value + 'T00:00:00');
+      // 以今天的 00:00:00 作為基準點
+      const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const diffTime = target - todayStart;
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      if (diffDays > 0) {
+        countdownValue.innerHTML = `${diffDays}<span>天</span>`;
+        countdownSub.textContent = '準備衝刺';
+        countdownSub.style.color = 'var(--brand-primary)';
+      } else if (diffDays === 0) {
+        countdownValue.innerHTML = `今<span>天</span>`;
+        countdownSub.textContent = '就是今天！';
+        countdownSub.style.color = '#10b981'; // Success Green
+      } else {
+        countdownValue.innerHTML = `${Math.abs(diffDays)}<span>天</span>`;
+        countdownSub.textContent = '已經過期';
+        countdownSub.style.color = '#ef4444'; // Danger Red
+      }
+
+      // 2. 日期區間
+      const start = new Date(startDate.value + 'T00:00:00');
+      const end = new Date(endDate.value + 'T00:00:00');
+      const duration = Math.abs(Math.round((end - start) / (1000 * 60 * 60 * 24)));
+      diffValue.innerHTML = `${duration}<span>天</span>`;
+
+      // 3. 工作日推算
+      const daysInput = parseInt(workdays.value, 10) || 0;
+      const finalDate = calculateWorkdays(workdayStart.value, daysInput);
+      const prettyDate = formatPrettyDate(finalDate);
+      
+      workdayValue.innerHTML = prettyDate.main;
+      workdaySub.textContent = `已自動排除週末例假日 · ${prettyDate.sub}`;
+    }
+
+    // === 事件綁定 ===
+    const allInputs = document.querySelectorAll('.input');
+    allInputs.forEach(input => {
+      input.addEventListener('input', calculateAndRender);
+    });
+
+    // 捲動動畫
+    function setupReveal() {
+      const items = document.querySelectorAll('.reveal');
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1, rootMargin: "0px 0px -50px 0px" });
+      items.forEach(el => observer.observe(el));
+    }
+
+    // 初始執行
+    document.addEventListener('DOMContentLoaded', () => {
+      setupReveal();
+      calculateAndRender();
+    });
+  </script>
+</body>
+</html>

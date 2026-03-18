@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>番茄鐘專注助手 ｜ ToolSuite Studio</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <style>
+    /* =========================================
+       Design System & Variables
+       ========================================= */
+    :root {
+      --bg-base: #f8fafc;
+      --bg-surface: rgba(255, 255, 255, 0.75);
+      --bg-surface-solid: #ffffff;
+      
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      
+      --border-light: rgba(226, 232, 240, 0.8);
+      --border-strong: rgba(203, 213, 225, 0.9);
+      
+      /* Focus Theme (Indigo) */
+      --focus-main: #4f46e5;
+      --focus-light: #eef2ff;
+      --focus-glow: rgba(79, 70, 229, 0.4);
+      
+      /* Break Theme (Emerald) */
+      --break-main: #10b981;
+      --break-light: #ecfdf5;
+      --break-glow: rgba(16, 185, 129, 0.4);
+
+      /* Dynamic Theme Variables (Updated via JS) */
+      --theme-main: var(--focus-main);
+      --theme-light: var(--focus-light);
+      --theme-glow: var(--focus-glow);
+      
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
+      --shadow-card: 0 20px 40px -8px rgba(79, 70, 229, 0.08), 0 10px 15px -3px rgba(0, 0, 0, 0.03);
+      
+      --radius-sm: 8px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-xl: 32px;
+      --radius-pill: 9999px;
+      
+      --transition-spring: 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      --transition-smooth: 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      --transition-fast: 0.2s ease;
+      
+      --max-width: 1200px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      color: var(--text-primary);
+      background-color: var(--bg-base);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+      /* 背景漸層會隨主題變化 */
+      background-image: 
+        radial-gradient(circle at 15% 0%, var(--theme-light) 0%, transparent 40%),
+        radial-gradient(circle at 85% 30%, rgba(14, 165, 233, 0.04) 0%, transparent 40%),
+        radial-gradient(circle at 50% 100%, var(--theme-light) 0%, transparent 50%);
+      background-attachment: fixed;
+      transition: background-image var(--transition-smooth);
+    }
+
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+      background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+      background-size: 32px 32px; opacity: 0.4;
+      mask-image: linear-gradient(180deg, black 0%, transparent 80%);
+      -webkit-mask-image: linear-gradient(180deg, black 0%, transparent 80%);
+    }
+
+    a { text-decoration: none; color: inherit; }
+    button, input, select { font: inherit; outline: none; border: none; }
+    button { cursor: pointer; }
+    
+    .wrap { width: min(calc(100% - 40px), var(--max-width)); margin: 0 auto; position: relative; }
+
+    /* =========================================
+       Navbar (Glassmorphism)
+       ========================================= */
+    .topbar {
+      position: sticky; top: 16px; z-index: 50; margin: 16px auto 0;
+      width: min(calc(100% - 32px), var(--max-width));
+      background: rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--border-light); border-radius: var(--radius-pill);
+      box-shadow: var(--shadow-sm); transition: box-shadow var(--transition-fast);
+    }
+    .topbar:hover { box-shadow: var(--shadow-md); }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 8px 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--theme-main), #3b82f6);
+      color: white; display: grid; place-items: center; font-size: 20px; font-weight: 800;
+      box-shadow: 0 4px 12px var(--theme-glow); transition: all var(--transition-smooth);
+    }
+    .brand-text { display: flex; flex-direction: column; justify-content: center; }
+    .brand h1, .brand strong { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); }
+    .brand span { font-size: 11px; color: var(--text-secondary); font-weight: 500; letter-spacing: 0.02em; }
+    
+    .toplinks { display: flex; gap: 4px; }
+    .toplinks a {
+      padding: 8px 16px; border-radius: var(--radius-pill);
+      font-size: 14px; font-weight: 600; color: var(--text-secondary);
+      transition: var(--transition-fast);
+    }
+    .toplinks a:hover { background: var(--bg-surface-solid); color: var(--theme-main); box-shadow: var(--shadow-sm); }
+
+    /* =========================================
+       Hero Section
+       ========================================= */
+    .hero { padding: 60px 0 40px; text-align: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: var(--radius-pill);
+      background: var(--theme-light); color: var(--theme-main);
+      font-size: 13px; font-weight: 700; letter-spacing: 0.04em; border: 1px solid rgba(0,0,0, 0.05);
+      margin-bottom: 24px; box-shadow: 0 2px 8px var(--theme-light); transition: all var(--transition-smooth);
+    }
+    .hero h2 {
+      margin: 0 auto; font-size: clamp(32px, 5vw, 56px); font-weight: 900; line-height: 1.1; letter-spacing: -0.04em;
+      max-width: 800px; text-wrap: balance;
+    }
+    .text-gradient {
+      background: linear-gradient(135deg, var(--text-primary) 30%, var(--theme-main) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      transition: all var(--transition-smooth);
+    }
+    .hero p {
+      margin: 20px auto 0; max-width: 600px; color: var(--text-secondary); font-size: 16px; line-height: 1.7; text-wrap: balance;
+    }
+
+    /* =========================================
+       Workspace Grid
+       ========================================= */
+    .workspace {
+      display: grid; grid-template-columns: 1fr 1.2fr; gap: 32px; padding-bottom: 80px;
+    }
+    .panel {
+      background: var(--bg-surface-solid); border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-md);
+      display: flex; flex-direction: column; position: relative;
+    }
+    .panel-header { margin-bottom: 24px; }
+    .panel-header h3 { margin: 0 0 8px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+    .panel-header h3 i { color: var(--theme-main); transition: color var(--transition-smooth); }
+    .panel-header p { margin: 0; color: var(--text-secondary); font-size: 14px; }
+
+    /* =========================================
+       Controls (Left Panel)
+       ========================================= */
+    .field { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+    .field-header { display: flex; justify-content: space-between; align-items: center; }
+    .label { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+    
+    .input-wrapper {
+      position: relative; display: flex; align-items: center;
+      background: var(--bg-base); border: 1px solid var(--border-light);
+      border-radius: var(--radius-md); transition: var(--transition-fast);
+    }
+    .input-wrapper:focus-within {
+      border-color: var(--theme-main); box-shadow: 0 0 0 3px var(--theme-light); background: var(--bg-surface-solid);
+    }
+    .input-wrapper i { position: absolute; left: 16px; color: var(--text-tertiary); font-size: 18px; pointer-events: none; }
+    .input {
+      width: 100%; min-height: 48px; border: none; background: transparent;
+      padding: 0 16px 0 44px; font-size: 15px; color: var(--text-primary); font-weight: 500;
+    }
+
+    /* 滑桿與數字連動區塊 */
+    .slider-group { display: flex; align-items: center; gap: 16px; }
+    input[type="range"] {
+      flex: 1; -webkit-appearance: none; appearance: none;
+      height: 6px; background: var(--border-strong); border-radius: var(--radius-pill); outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 24px; height: 24px; border-radius: 50%; background: #fff;
+      border: 2px solid var(--theme-main); cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1); transition: all var(--transition-smooth);
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.1); box-shadow: 0 4px 12px var(--theme-glow); }
+    
+    .number-input {
+      width: 64px; height: 44px; text-align: center; border: 1px solid var(--border-light);
+      border-radius: var(--radius-md); background: var(--bg-base); color: var(--text-primary);
+      font-weight: 700; font-size: 16px; transition: var(--transition-fast);
+    }
+    .number-input:focus { border-color: var(--theme-main); box-shadow: 0 0 0 3px var(--theme-light); }
+
+    /* =========================================
+       Timer Dashboard (Right Panel)
+       ========================================= */
+    .timer-dashboard {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px 0; position: relative;
+    }
+
+    /* 狀態標籤 */
+    .phase-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 20px;
+      border-radius: var(--radius-pill); background: var(--theme-light); color: var(--theme-main);
+      font-size: 14px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+      margin-bottom: 24px; transition: all var(--transition-smooth);
+    }
+
+    /* 巨大倒數時鐘 */
+    .time-display {
+      font-size: clamp(80px, 8vw, 120px); font-weight: 900; letter-spacing: -0.04em;
+      color: var(--text-primary); line-height: 1; font-variant-numeric: tabular-nums;
+      margin-bottom: 40px; position: relative; text-shadow: 0 10px 30px rgba(0,0,0,0.02);
+      transition: color var(--transition-smooth);
+    }
+    
+    /* 呼吸燈特效 (進行中時加上 .running) */
+    .time-display.running {
+      animation: pulse-glow 2s infinite ease-in-out;
+    }
+    @keyframes pulse-glow {
+      0% { text-shadow: 0 0 20px transparent; }
+      50% { text-shadow: 0 0 40px var(--theme-glow); }
+      100% { text-shadow: 0 0 20px transparent; }
+    }
+
+    /* 任務名稱顯示 */
+    .current-task-display {
+      font-size: 16px; font-weight: 600; color: var(--text-secondary); margin-bottom: 40px;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    /* 播放控制區 */
+    .playback-controls {
+      display: flex; align-items: center; gap: 24px; margin-bottom: 32px;
+    }
+    
+    .btn-icon {
+      width: 48px; height: 48px; border-radius: 50%; background: var(--bg-base); border: 1px solid var(--border-light);
+      display: grid; place-items: center; font-size: 20px; color: var(--text-secondary);
+      transition: var(--transition-spring);
+    }
+    .btn-icon:hover { background: var(--bg-surface-solid); color: var(--theme-main); box-shadow: var(--shadow-md); transform: scale(1.05); }
+    
+    .btn-play {
+      width: 80px; height: 80px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--theme-main), var(--theme-main));
+      color: white; font-size: 32px; display: grid; place-items: center;
+      box-shadow: 0 10px 20px var(--theme-glow); transition: all var(--transition-spring); border: none;
+    }
+    .btn-play:hover { transform: scale(1.05) translateY(-2px); box-shadow: 0 15px 30px var(--theme-glow); }
+    .btn-play:active { transform: scale(0.95); }
+
+    /* 統計與進度區 */
+    .stats-container {
+      width: 100%; border-top: 1px solid var(--border-light); padding-top: 24px;
+      display: flex; justify-content: space-around;
+    }
+    .stat-box { text-align: center; }
+    .stat-label { font-size: 12px; color: var(--text-tertiary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; display: block; }
+    .stat-val { font-size: 20px; font-weight: 800; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+    .stat-val span { font-size: 14px; color: var(--text-tertiary); font-weight: 600; margin-left: 2px; }
+
+    /* =========================================
+       Animations & Shared
+       ========================================= */
+    .reveal { opacity: 0; transform: translateY(20px); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+    .reveal.in { opacity: 1; transform: none; }
+    
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--text-primary); color: white; padding: 12px 24px;
+      border-radius: var(--radius-pill); font-weight: 500; font-size: 14px;
+      box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none;
+      transition: all var(--transition-spring); z-index: 100; display: flex; align-items: center; gap: 8px;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .footer { padding: 40px 0; text-align: center; color: var(--text-tertiary); font-size: 14px; font-weight: 500; }
+
+    /* RWD */
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+      .hero h2 { font-size: 32px; }
+      .time-display { font-size: 80px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <div class="logo"><i class="ph-bold ph-toolbox"></i></div>
+        <div class="brand-text">
+          <strong>ToolSuite Studio</strong>
+          <span>數位工作台</span>
+        </div>
+      </a>
+      <nav class="toplinks">
+        <a href="index.html">總覽</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    
+    <section class="hero reveal">
+      <span class="eyebrow"><i class="ph-fill ph-timer"></i> 深度工作模式</span>
+      <h2 class="text-gradient">進入絕對專注的心流狀態。</h2>
+      <p>告別分心，建立高效的工作與休息節奏。自訂循環時長，並透過每日統計追蹤你的專注成效。</p>
+    </section>
+    
+    <section class="workspace reveal" style="transition-delay: 0.1s;">
+      
+      <aside class="panel">
+        <div class="panel-header">
+          <h3><i class="ph-duotone ph-sliders-horizontal"></i> 節奏設定</h3>
+          <p>自訂專注與休息時間，設定今日目標。</p>
+        </div>
+        
+        <div class="field">
+          <label class="label">當前任務名稱</label>
+          <div class="input-wrapper">
+            <i class="ph ph-target"></i>
+            <input class="input" id="focusTask" type="text" value="深度工作 (Deep Work)" placeholder="例如：撰寫專案報告..." />
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <span class="label">專注時長 (分鐘)</span>
+          </div>
+          <div class="slider-group">
+            <input type="range" id="focusSlider" min="1" max="90" value="25" />
+            <input type="number" id="focusInput" class="number-input" min="1" max="90" value="25" />
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <span class="label">休息時長 (分鐘)</span>
+          </div>
+          <div class="slider-group">
+            <input type="range" id="breakSlider" min="1" max="30" value="5" />
+            <input type="number" id="breakInput" class="number-input" min="1" max="30" value="5" />
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <span class="label">今日目標 (顆番茄)</span>
+          </div>
+          <div class="slider-group">
+            <input type="range" id="goalSlider" min="1" max="20" value="8" />
+            <input type="number" id="goalInput" class="number-input" min="1" max="20" value="8" />
+          </div>
+        </div>
+
+      </aside>
+
+      <section class="panel" style="justify-content: center;">
+        
+        <div class="timer-dashboard">
+          
+          <div class="phase-badge" id="phaseBadge">
+            <i class="ph-bold ph-brain"></i>
+            <span id="phaseText">專注階段</span>
+          </div>
+
+          <div class="time-display" id="timerDisplay">25:00</div>
+
+          <div class="current-task-display">
+            <i class="ph-duotone ph-push-pin"></i>
+            <span id="taskDisplay">深度工作 (Deep Work)</span>
+          </div>
+
+          <div class="playback-controls">
+            <button class="btn-icon" id="resetBtn" title="重新開始本段時間">
+              <i class="ph-bold ph-arrow-counter-clockwise"></i>
+            </button>
+            <button class="btn-play" id="playPauseBtn" title="開始 / 暫停">
+              <i class="ph-fill ph-play" id="playIcon"></i>
+            </button>
+            <button class="btn-icon" id="skipBtn" title="跳至下一階段">
+              <i class="ph-bold ph-skip-forward"></i>
+            </button>
+          </div>
+
+          <div class="stats-container">
+            <div class="stat-box">
+              <span class="stat-label">今日完成</span>
+              <div class="stat-val" id="completedCount">0<span>顆</span></div>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">目標進度</span>
+              <div class="stat-val" id="goalProgress">0 / 8</div>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+    </section>
+
+    <footer class="footer">
+      <p>&copy; 2026 ToolSuite Studio. Crafted with precision.</p>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast">
+    <i class="ph-fill ph-check-circle" style="color: #34d399; font-size: 18px;"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    // === 狀態變數 ===
+    let timer = null;
+    let isRunning = false;
+    let isFocusPhase = true;
+    let timeLeft = 25 * 60; // 預設 25 分鐘
+    
+    // 從 LocalStorage 載入今日進度 (並實作換日歸零邏輯)
+    let today = new Date().toLocaleDateString();
+    let storedDate = localStorage.getItem('pomodoroDate');
+    let completedPomodoros = 0;
+    
+    if (storedDate === today) {
+      completedPomodoros = parseInt(localStorage.getItem('pomodoroCount')) || 0;
+    } else {
+      localStorage.setItem('pomodoroDate', today);
+      localStorage.setItem('pomodoroCount', 0);
+    }
+
+    // === DOM 元素綁定 ===
+    // 設定區
+    const focusTask = document.getElementById('focusTask');
+    const focusSlider = document.getElementById('focusSlider');
+    const focusInput = document.getElementById('focusInput');
+    const breakSlider = document.getElementById('breakSlider');
+    const breakInput = document.getElementById('breakInput');
+    const goalSlider = document.getElementById('goalSlider');
+    const goalInput = document.getElementById('goalInput');
+    
+    // 面板區
+    const phaseBadge = document.getElementById('phaseBadge');
+    const phaseText = document.getElementById('phaseText');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const taskDisplay = document.getElementById('taskDisplay');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const playIcon = document.getElementById('playIcon');
+    const resetBtn = document.getElementById('resetBtn');
+    const skipBtn = document.getElementById('skipBtn');
+    
+    const completedCountEl = document.getElementById('completedCount');
+    const goalProgressEl = document.getElementById('goalProgress');
+
+    // === 核心運算邏輯 ===
+
+    // 格式化時間 (MM:SS)
+    function formatTime(seconds) {
+      const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+      const s = String(seconds % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    // 更新畫面 (UI Sync)
+    function updateUI() {
+      // 1. 更新時間
+      timerDisplay.textContent = formatTime(timeLeft);
+      document.title = `${formatTime(timeLeft)} · ${isFocusPhase ? '專注中' : '休息中'} | ToolSuite`;
+      
+      // 2. 更新任務與進度
+      taskDisplay.textContent = focusTask.value.trim() || '未命名任務';
+      completedCountEl.innerHTML = `${completedPomodoros}<span>顆</span>`;
+      goalProgressEl.textContent = `${completedPomodoros} / ${goalInput.value}`;
+
+      // 3. 更新主題與徽章
+      const root = document.documentElement;
+      if (isFocusPhase) {
+        root.style.setProperty('--theme-main', 'var(--focus-main)');
+        root.style.setProperty('--theme-light', 'var(--focus-light)');
+        root.style.setProperty('--theme-glow', 'var(--focus-glow)');
+        phaseBadge.innerHTML = `<i class="ph-bold ph-brain"></i> <span id="phaseText">專注階段</span>`;
+      } else {
+        root.style.setProperty('--theme-main', 'var(--break-main)');
+        root.style.setProperty('--theme-light', 'var(--break-light)');
+        root.style.setProperty('--theme-glow', 'var(--break-glow)');
+        phaseBadge.innerHTML = `<i class="ph-bold ph-coffee"></i> <span id="phaseText">休息階段</span>`;
+      }
+
+      // 4. 更新按鈕與動畫狀態
+      if (isRunning) {
+        playIcon.className = 'ph-fill ph-pause';
+        timerDisplay.classList.add('running');
+      } else {
+        playIcon.className = 'ph-fill ph-play';
+        timerDisplay.classList.remove('running');
+      }
+    }
+
+    // 切換階段 (Focus <-> Break)
+    function switchPhase(forcePhase = null) {
+      isFocusPhase = forcePhase !== null ? forcePhase : !isFocusPhase;
+      
+      // 根據階段讀取對應的設定時間
+      const minutes = isFocusPhase ? parseInt(focusInput.value) : parseInt(breakInput.value);
+      timeLeft = (minutes || 1) * 60;
+      
+      updateUI();
+    }
+
+    // 計時器 Tick
+    function tick() {
+      if (timeLeft > 0) {
+        timeLeft--;
+        updateUI();
+      } else {
+        // 時間到！
+        if (isFocusPhase) {
+          completedPomodoros++;
+          localStorage.setItem('pomodoroCount', completedPomodoros);
+          showToast('完成一顆番茄鐘！準備休息。');
+        } else {
+          showToast('休息結束，準備進入下一個專注循環。');
+        }
+        
+        // 暫停計時器並切換階段
+        pauseTimer();
+        switchPhase();
+      }
+    }
+
+    // 播放 / 暫停
+    function toggleTimer() {
+      if (isRunning) {
+        pauseTimer();
+      } else {
+        startTimer();
+      }
+    }
+
+    function startTimer() {
+      if (!isRunning) {
+        isRunning = true;
+        timer = setInterval(tick, 1000);
+        updateUI();
+      }
+    }
+
+    function pauseTimer() {
+      if (isRunning) {
+        isRunning = false;
+        clearInterval(timer);
+        updateUI();
+      }
+    }
+
+    // 重新開始當前階段
+    function resetPhase() {
+      pauseTimer();
+      const minutes = isFocusPhase ? parseInt(focusInput.value) : parseInt(breakInput.value);
+      timeLeft = (minutes || 1) * 60;
+      updateUI();
+      showToast('已重設時間');
+    }
+
+    // === 事件綁定 ===
+
+    // 播放控制
+    playPauseBtn.addEventListener('click', toggleTimer);
+    resetBtn.addEventListener('click', resetPhase);
+    skipBtn.addEventListener('click', () => {
+      pauseTimer();
+      switchPhase();
+      showToast(`已跳至${isFocusPhase ? '專注' : '休息'}階段`);
+    });
+
+    // 雙向連動綁定函數
+    function bindSliderAndInput(slider, input, actionType) {
+      slider.addEventListener('input', (e) => {
+        input.value = e.target.value;
+        handleSettingChange(actionType);
+      });
+      input.addEventListener('input', (e) => {
+        let val = parseInt(e.target.value);
+        if (val >= parseInt(slider.min) && val <= parseInt(slider.max)) {
+          slider.value = val;
+          handleSettingChange(actionType);
+        }
+      });
+    }
+
+    // 處理設定變更
+    function handleSettingChange(type) {
+      updateUI();
+      // 如果在停止狀態下更改了「當前階段」的時長，立即套用至倒數計時器
+      if (!isRunning) {
+        if (type === 'focus' && isFocusPhase) {
+          timeLeft = (parseInt(focusInput.value) || 1) * 60;
+          updateUI();
+        } else if (type === 'break' && !isFocusPhase) {
+          timeLeft = (parseInt(breakInput.value) || 1) * 60;
+          updateUI();
+        }
+      }
+    }
+
+    bindSliderAndInput(focusSlider, focusInput, 'focus');
+    bindSliderAndInput(breakSlider, breakInput, 'break');
+    bindSliderAndInput(goalSlider, goalInput, 'goal');
+
+    focusTask.addEventListener('input', updateUI);
+
+    // === Toast 通知與入場動畫 ===
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      if(!toast) return;
+      msgEl.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    function setupReveal() {
+      const items = document.querySelectorAll('.reveal');
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1, rootMargin: "0px 0px -50px 0px" });
+      items.forEach(el => observer.observe(el));
+    }
+
+    // 初始執行
+    document.addEventListener('DOMContentLoaded', () => {
+      setupReveal();
+      updateUI();
+    });
+  </script>
+</body>
+</html>

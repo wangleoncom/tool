@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ToolSuite Studio ｜ 為現代工作者打造的極致工具集</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <style>
+    /* =========================================
+       Design System & Variables
+       ========================================= */
+    :root {
+      /* 核心色彩 (Slate & Indigo/Violet) */
+      --bg-base: #f8fafc;
+      --bg-surface: rgba(255, 255, 255, 0.75);
+      --bg-surface-solid: #ffffff;
+      
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      
+      --border-light: rgba(226, 232, 240, 0.8);
+      --border-strong: rgba(203, 213, 225, 0.9);
+      
+      --brand-primary: #4f46e5;     /* Indigo 600 */
+      --brand-secondary: #7c3aed;   /* Violet 600 */
+      --brand-accent: #0ea5e9;      /* Sky 500 */
+      --brand-surface: #eef2ff;     /* Indigo 50 */
+      
+      /* 陰影設計 (Smooth & Layered) */
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
+      --shadow-hover: 0 20px 40px -8px rgba(79, 70, 229, 0.15), 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+      
+      /* 圓角 */
+      --radius-sm: 8px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-xl: 32px;
+      --radius-pill: 9999px;
+      
+      /* 動畫曲線 (Apple-like smooth spring) */
+      --transition-spring: 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      --transition-fast: 0.2s ease;
+      
+      --max-width: 1200px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      color: var(--text-primary);
+      background-color: var(--bg-base);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+      /* 現代感模糊光暈背景 */
+      background-image: 
+        radial-gradient(circle at 15% 0%, rgba(79, 70, 229, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 30%, rgba(14, 165, 233, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 50% 100%, rgba(124, 58, 237, 0.06) 0%, transparent 50%);
+      background-attachment: fixed;
+    }
+
+    /* 網格點綴背景 */
+    body::before {
+      content: "";
+      position: fixed; inset: 0; pointer-events: none; z-index: -1;
+      background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+      background-size: 32px 32px;
+      opacity: 0.4;
+      mask-image: linear-gradient(180deg, black 0%, transparent 80%);
+      -webkit-mask-image: linear-gradient(180deg, black 0%, transparent 80%);
+    }
+
+    a { text-decoration: none; color: inherit; }
+    button, input, select { font: inherit; outline: none; }
+    button { cursor: pointer; }
+    
+    .wrap {
+      width: min(calc(100% - 40px), var(--max-width));
+      margin: 0 auto;
+      position: relative;
+    }
+
+    /* =========================================
+       Navbar (Glassmorphism)
+       ========================================= */
+    .topbar {
+      position: sticky; top: 16px; z-index: 50; margin: 16px auto 0;
+      width: min(calc(100% - 32px), var(--max-width));
+      background: rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-pill);
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow var(--transition-fast);
+    }
+    
+    .topbar:hover { box-shadow: var(--shadow-md); }
+
+    .topbar-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px 8px 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+      color: white; display: grid; place-items: center;
+      font-size: 20px; font-weight: 800;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+    }
+    
+    .brand-text { display: flex; flex-direction: column; justify-content: center; }
+    .brand h1, .brand strong { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); }
+    .brand span { font-size: 11px; color: var(--text-secondary); font-weight: 500; letter-spacing: 0.02em; }
+
+    .toplinks { display: flex; gap: 4px; }
+    .toplinks a {
+      padding: 8px 16px; border-radius: var(--radius-pill);
+      font-size: 14px; font-weight: 600; color: var(--text-secondary);
+      transition: var(--transition-fast);
+    }
+    .toplinks a:hover { background: var(--bg-surface-solid); color: var(--brand-primary); box-shadow: var(--shadow-sm); }
+    .toplinks a.active { background: var(--brand-surface); color: var(--brand-primary); }
+
+    /* =========================================
+       Hero Section
+       ========================================= */
+    .hero { padding: 80px 0 60px; text-align: center; }
+    
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 16px; border-radius: var(--radius-pill);
+      background: var(--brand-surface); color: var(--brand-primary);
+      font-size: 13px; font-weight: 700; letter-spacing: 0.04em;
+      border: 1px solid rgba(79, 70, 229, 0.1);
+      margin-bottom: 24px;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.05);
+    }
+    .eyebrow i { font-size: 16px; }
+
+    .hero h2 {
+      margin: 0 auto; font-size: clamp(40px, 6vw, 64px);
+      font-weight: 900; line-height: 1.1; letter-spacing: -0.04em;
+      max-width: 900px; text-wrap: balance;
+    }
+    
+    /* 漸層文字特效 */
+    .text-gradient {
+      background: linear-gradient(135deg, var(--text-primary) 30%, var(--brand-primary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      margin: 24px auto 0; max-width: 600px;
+      color: var(--text-secondary); font-size: 18px; line-height: 1.7;
+      text-wrap: balance;
+    }
+
+    /* =========================================
+       KPI Metrics
+       ========================================= */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+      margin-bottom: 64px;
+    }
+    .kpi {
+      padding: 24px; border-radius: var(--radius-lg);
+      background: var(--bg-surface); backdrop-filter: blur(10px);
+      border: 1px solid var(--border-light);
+      text-align: left;
+      transition: transform var(--transition-spring), box-shadow var(--transition-fast);
+    }
+    .kpi:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); background: var(--bg-surface-solid); }
+    
+    .kpi-icon {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: var(--brand-surface); color: var(--brand-primary);
+      display: grid; place-items: center; font-size: 22px;
+      margin-bottom: 16px;
+    }
+    .kpi span { display: block; color: var(--text-secondary); font-size: 13px; font-weight: 600; }
+    .kpi strong { display: block; margin-top: 4px; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); }
+
+    /* =========================================
+       Toolbar (Search & Filter)
+       ========================================= */
+    .section-head { margin-bottom: 32px; }
+    .section-head h3 { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; margin: 0; }
+    
+    .toolbar {
+      display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 32px;
+      position: sticky; top: 80px; z-index: 40;
+      padding: 16px 0; background: linear-gradient(to bottom, var(--bg-base) 60%, transparent);
+    }
+    
+    .control-shell {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--bg-surface-solid); border: 1px solid var(--border-light);
+      border-radius: var(--radius-md); padding: 0 16px; min-height: 54px;
+      flex: 1 1 300px; box-shadow: var(--shadow-sm);
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+    .control-shell:focus-within { border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+    .control-shell i { color: var(--text-tertiary); font-size: 20px; }
+    .control-shell input, .control-shell select {
+      width: 100%; border: 0; background: transparent; color: var(--text-primary);
+      font-size: 15px; font-weight: 500; height: 100%;
+    }
+    .control-shell input::placeholder { color: var(--text-tertiary); font-weight: 400; }
+
+    /* =========================================
+       Tool Cards Grid
+       ========================================= */
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; padding-bottom: 80px; }
+    
+    .tool-card {
+      background: var(--bg-surface-solid); border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl); padding: 32px 28px;
+      display: flex; flex-direction: column; position: relative; overflow: hidden;
+      transition: all var(--transition-spring);
+      cursor: pointer; text-align: left;
+    }
+    
+    .tool-card::before {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(135deg, transparent, rgba(79, 70, 229, 0.03));
+      opacity: 0; transition: opacity var(--transition-fast);
+    }
+
+    .tool-card:hover {
+      transform: translateY(-8px);
+      box-shadow: var(--shadow-hover);
+      border-color: rgba(79, 70, 229, 0.2);
+    }
+    .tool-card:hover::before { opacity: 1; }
+
+    .tool-icon {
+      width: 64px; height: 64px; border-radius: 20px;
+      background: var(--brand-surface); color: var(--brand-primary);
+      display: grid; place-items: center; font-size: 32px;
+      margin-bottom: 24px;
+      transition: transform var(--transition-spring);
+    }
+    .tool-card:hover .tool-icon {
+      transform: scale(1.05) rotate(-3deg);
+      background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+      color: white; box-shadow: 0 12px 24px rgba(79, 70, 229, 0.2);
+    }
+
+    .tool-card h4 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
+    .tool-card p { margin: 12px 0 24px; color: var(--text-secondary); line-height: 1.6; font-size: 15px; flex-grow: 1; }
+
+    .tool-footer { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+    
+    .tag {
+      display: inline-flex; align-items: center; padding: 6px 12px;
+      border-radius: var(--radius-md); background: var(--bg-base);
+      color: var(--text-secondary); font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border-light);
+    }
+    
+    .action-icon {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--bg-base); display: grid; place-items: center;
+      color: var(--text-tertiary); font-size: 18px;
+      transition: var(--transition-fast);
+    }
+    .tool-card:hover .action-icon { background: var(--brand-primary); color: white; }
+
+    /* =========================================
+       Animations & States
+       ========================================= */
+    .hidden { display: none !important; }
+    
+    /* Reveal Animation */
+    .reveal { opacity: 0; transform: translateY(20px); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+    .reveal.in { opacity: 1; transform: none; }
+    
+    /* 卡片過濾時的漸出漸入 */
+    .fade-out { opacity: 0; transform: scale(0.95); pointer-events: none; }
+
+    /* Footer */
+    .footer { padding: 40px 0; text-align: center; color: var(--text-tertiary); font-size: 14px; font-weight: 500; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--text-primary); color: white; padding: 12px 24px;
+      border-radius: var(--radius-pill); font-weight: 500; font-size: 14px;
+      box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none;
+      transition: all var(--transition-spring); z-index: 100;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* RWD */
+    @media (max-width: 1024px) {
+      .hero h2 { font-size: 48px; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .hero { padding: 60px 0 40px; }
+      .hero h2 { font-size: 36px; }
+      .cards { grid-template-columns: 1fr; }
+      .toolbar { top: 70px; }
+      .control-shell { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <div class="logo"><i class="ph-bold ph-toolbox"></i></div>
+        <div class="brand-text">
+          <strong>ToolSuite Studio</strong>
+          <span>數位工作台</span>
+        </div>
+      </a>
+      <nav class="toplinks">
+        <a href="index.html" class="active">總覽</a>
+        <a href="https://wangleoncom.github.io/leon" target="_blank">關於</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    
+    <section class="hero reveal">
+      <span class="eyebrow"><i class="ph-fill ph-sparkle"></i> 專為現代工作者打造</span>
+      <h2 class="text-gradient">化繁為簡，<br>你的專屬數位工作台。</h2>
+      <p>告別凌亂的瀏覽器分頁。我們將日常開發、設計與效率管理所需的實用工具，收斂成兼具美學與效能的優雅介面。純粹、極速、隨開即用。</p>
+    </section>
+    
+    <section class="reveal" style="transition-delay: 0.1s;">
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-icon"><i class="ph-duotone ph-apps"></i></div>
+          <span>精選工具</span><strong>10+</strong>
+        </div>
+        <div class="kpi">
+          <div class="kpi-icon"><i class="ph-duotone ph-lightning"></i></div>
+          <span>極速載入</span><strong>&lt;10ms</strong>
+        </div>
+        <div class="kpi">
+          <div class="kpi-icon"><i class="ph-duotone ph-code"></i></div>
+          <span>架構設計</span><strong>純靜態原生</strong>
+        </div>
+        <div class="kpi">
+          <div class="kpi-icon"><i class="ph-duotone ph-paint-brush-broad"></i></div>
+          <span>視覺品質</span><strong>像素級完美</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="reveal" style="transition-delay: 0.2s;">
+      <div class="section-head">
+        <h3>工具百寶箱</h3>
+      </div>
+      
+      <div class="toolbar">
+        <label class="control-shell">
+          <i class="ph ph-magnifying-glass"></i>
+          <input id="searchInput" type="text" placeholder="搜尋工具，例如：JSON、密碼、編碼..." autocomplete="off" />
+        </label>
+        <label class="control-shell" style="max-width: 280px;">
+          <i class="ph ph-funnel"></i>
+          <select id="categoryFilter">
+            <option value="all">全部分類</option>
+            <option value="creator">營運與創作者</option>
+            <option value="focus">效率與專注</option>
+            <option value="dev">開發者專屬</option>
+            <option value="daily">日常實用</option>
+            <option value="design">設計與視覺</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="cards" id="toolGrid">
+        
+        <a class="tool-card reveal" href="livestream-calculator.html" data-category="creator" data-search="直播數據計算機 營收 平台分潤 轉換率 Creator Revenue">
+          <div class="tool-icon"><i class="ph-duotone ph-calculator"></i></div>
+          <h4>直播數據計算機</h4>
+          <p>精準預估直播營收、平台抽成與商品轉換率，掌握變現漏斗，讓每一場直播數據視覺化。</p>
+          <div class="tool-footer">
+            <span class="tag">Creator</span>
+            <div class="action-icon"><i class="ph-bold ph-arrow-right"></i></div>
+          </div>
+        </a>
+
+        <a class="tool-card reveal" href="pomodoro-focus.html" data-category="focus" data-search="番茄鐘專注工具 工作 休息 統計 Focus Productivity">
+          <div class="tool-icon"><i class="ph-duotone ph-timer"></i></div>
+          <h4>番茄鐘專注助手</h4>
+          <p>自訂工作與休息節奏，內建今日專注時長統計，幫助你進入深度工作的心流狀態。</p>
+          <div class="tool-footer">
+            <span class="tag">Focus</span>
+            <div class="action-icon"><i class="ph-bold ph-arrow-right"></i></div>
+          </div>
+        </a>
+
+        <a class="tool-card reveal" href="terminal-theme.html" data-category="dev" data-search="自定義終端機主題 配色 字體 Shell Theme">
+          <div class="tool-icon"><i class="ph-duotone ph-terminal-window"></i></div>
+          <h4>終端機主題產生器</h4>
+          <p>視覺化調整 Terminal 配色、字體與 Prompt 樣式，並一鍵產生可套用的設定檔片段。</p>
+          <div class="tool-footer">
+            <span class="tag">DevTool</span>
+            <div class="action-icon"><i class="ph-bold ph-arrow-right"></i></div>
+          </div>
+        </a>
+
+        <a class="tool-card reveal" href="text-workbench.html" data-category="daily" data-search="文字工作台 字數統計 去空白 排版 Text Utility">
+          <div class="tool-icon"><i class="ph-duotone ph-text-aa"></i></div>
+          <h4>文字處理工作台</h4>
+          <p>一站式完成字數統計、大小寫轉換、多餘空白濾除與段落淨化，文案工作者的最佳輔助。</p>
+          <div class="tool-footer">
+            <span class="tag">Utility</span>
+            <div class="action-icon"><i class="ph-bold ph-arrow-right"></i></div>
+          </div>
+        </a>
+
+        <a class="tool-card reveal" href="json-lab.html" data-category="dev" data-search="JSON 格式化 驗證 壓縮 API Debug">
+          <div class="tool-icon"><i class="ph-duotone ph-brackets-curly"></i></div>
+          <h4>JSON 格式化實驗室</h4>
+          <p>開發者必備。貼上凌亂的 JSON 字串，瞬間完成語法高亮、結構化折疊與錯誤除錯驗證。</p>
+          <div class="tool-footer">
+            <span class="tag">DevTool</span>
+            <div class="action-icon"><i class="ph-bold ph-arrow-right"></i></div>
+          </div>
+        </a>
+
+        <a class="tool-card reveal" href="unit-converter.html" data-category="daily" data-search="單位轉換 長度 重量 溫度 容量 Convert Daily">
+          <div class="tool-icon"><i class="ph-duotone ph-ruler"></i></div>
+          <h4>超級單位轉換器</h4>
+          <p>不再需要 Google 搜尋換算公式。支援長度、重量、溫度、數位容量等數十種常見單位互轉。</p>
+          <div class="tool-footer">
+            <span class="tag">Utility</span>
+            <div class="action-icon"><i class="ph-bold ph-arrow-right"></i></div>
+          </div>
+        </a>
+
+        <a class="tool-card reveal" href="date-planner.html" data-category="focus" data-search="日期排程助手 倒數 日期差 工作日推算 Date Planning">
+          <div class="tool-icon"><i class="ph-duotone ph-calendar-check"></i></div>
+          <h4>專案日期推算儀</h4>
+          <p>精確計算兩個日期之間的差距、扣除週末的工作日，或是推算專案的最終交付 Milestone。</p>
+          <div class="tool-footer">
+            <span class="tag">Planning</span>
+            <div class="action-icon"><i class="ph-bold ph-arrow-right"></i></div>
+          </div>
+        </a>
+
+        <a class="tool-card reveal" href="password-vault.html" data-category="dev" data-search="密碼保險箱 產生器 安全 強度 Security Password">
+          <div class="tool-icon"><i class="ph-duotone ph-shield-check"></i></div>
+          <h4>高強度密碼產生器</h4>
+          <p>在本地端亂數生成高強度密碼。支援自訂長度、特殊符號，並提供強度評分與好讀模式。</p>
+          <div class="tool-footer">
+            <span class="tag">Security</span>
+            <div class="action-icon"><i class="ph-bold ph-arrow-right"></i></div>
+          </div>
+        </a>
+
+        <a class="tool-card reveal" href="encode-toolkit.html" data-category="dev" data-search="編碼工具 Base64 URL Encode Decode Web">
+          <div class="tool-icon"><i class="ph-duotone ph-lock-key"></i></div>
+          <h4>Web 編碼解碼器</h4>
+          <p>快速進行 Base64 與 URL Encode / Decode 轉換，處理前端資料傳遞與字串解析無煩惱。</p>
+          <div class="tool-footer">
+            <span class="tag">DevTool</span>
+            <div class="action-icon"><i class="ph-bold ph-arrow-right"></i></div>
+          </div>
+        </a>
+
+        <a class="tool-card reveal" href="color-studio.html" data-category="design" data-search="色彩 漸層 陰影 色票 CSS Design">
+          <div class="tool-icon"><i class="ph-duotone ph-palette"></i></div>
+          <h4>色彩與漸層工作室</h4>
+          <p>視覺化調配品牌色票、平滑漸層背景與層次陰影，滿意後一鍵複製 Production Ready 的 CSS 原始碼。</p>
+          <div class="tool-footer">
+            <span class="tag">Design</span>
+            <div class="action-icon"><i class="ph-bold ph-arrow-right"></i></div>
+          </div>
+        </a>
+
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>&copy; 2026 ToolSuite Studio. Crafted with precision.</p>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast">
+    <i class="ph-fill ph-check-circle" style="color: #34d399; font-size: 18px;"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    // === 核心互動邏輯 ===
+    const cards = Array.from(document.querySelectorAll('#toolGrid .tool-card'));
+    const searchInput = document.getElementById('searchInput');
+    const categoryFilter = document.getElementById('categoryFilter');
+
+    // 工具篩選功能 (加入平滑過渡動畫)
+    function applyFilter() {
+      const keyword = searchInput.value.trim().toLowerCase();
+      const cat = categoryFilter.value;
+
+      cards.forEach(card => {
+        const okKeyword = card.dataset.search.toLowerCase().includes(keyword);
+        const okCat = cat === 'all' || card.dataset.category === cat;
+        const isMatch = okKeyword && okCat;
+
+        if (isMatch) {
+          card.classList.remove('hidden');
+          // 稍微延遲讓 display:block 生效後再執行 opacity 動畫
+          requestAnimationFrame(() => {
+            card.classList.remove('fade-out');
+          });
+        } else {
+          card.classList.add('fade-out');
+          // 等待動畫結束後再設定 display: none
+          setTimeout(() => {
+            if(card.classList.contains('fade-out')) {
+              card.classList.add('hidden');
+            }
+          }, 300); // 需對應 CSS transition 時間
+        }
+      });
+    }
+
+    searchInput.addEventListener('input', applyFilter);
+    categoryFilter.addEventListener('change', applyFilter);
+
+    // === 捲動進入動畫 (Intersection Observer) ===
+    function setupReveal() {
+      const items = document.querySelectorAll('.reveal');
+      
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            // 可選：載入後即取消觀察，提升效能
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { 
+        threshold: 0.1,
+        rootMargin: "0px 0px -50px 0px" 
+      });
+
+      // 為卡片加入交錯延遲 (Stagger effect)
+      let cardDelay = 0;
+      items.forEach((el) => {
+        if(el.classList.contains('tool-card')) {
+          el.style.transitionDelay = `${cardDelay}s`;
+          cardDelay += 0.05;
+        }
+        observer.observe(el);
+      });
+    }
+
+    // === Toast 通知功能 (保留作為後續工具頁調用擴充) ===
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      if(!toast) return;
+      
+      msgEl.textContent = message;
+      toast.classList.add('show');
+      
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    document.addEventListener('DOMContentLoaded', setupReveal);
+  </script>
+</body>
+</html>

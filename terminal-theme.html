@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>自定義終端機主題 ｜ ToolSuite Studio</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <style>
+    /* =========================================
+       Design System & Variables
+       ========================================= */
+    :root {
+      --bg-base: #f8fafc;
+      --bg-surface: rgba(255, 255, 255, 0.75);
+      --bg-surface-solid: #ffffff;
+      
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      
+      --border-light: rgba(226, 232, 240, 0.8);
+      --border-strong: rgba(203, 213, 225, 0.9);
+      
+      --brand-primary: #4f46e5;
+      --brand-secondary: #7c3aed;
+      --brand-surface: #eef2ff;
+      
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
+      --shadow-terminal: 0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1);
+      
+      --radius-sm: 8px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-xl: 32px;
+      --radius-pill: 9999px;
+      
+      --transition-spring: 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      --transition-fast: 0.2s ease;
+      
+      --max-width: 1200px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      color: var(--text-primary);
+      background-color: var(--bg-base);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 15% 0%, rgba(79, 70, 229, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 85% 30%, rgba(14, 165, 233, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 50% 100%, rgba(124, 58, 237, 0.04) 0%, transparent 50%);
+      background-attachment: fixed;
+    }
+
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+      background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+      background-size: 32px 32px; opacity: 0.4;
+      mask-image: linear-gradient(180deg, black 0%, transparent 80%);
+      -webkit-mask-image: linear-gradient(180deg, black 0%, transparent 80%);
+    }
+
+    a { text-decoration: none; color: inherit; }
+    button { font: inherit; outline: none; border: none; cursor: pointer; }
+    
+    .wrap { width: min(calc(100% - 40px), var(--max-width)); margin: 0 auto; position: relative; }
+
+    /* =========================================
+       Navbar (Glassmorphism)
+       ========================================= */
+    .topbar {
+      position: sticky; top: 16px; z-index: 50; margin: 16px auto 0;
+      width: min(calc(100% - 32px), var(--max-width));
+      background: rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-pill);
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow var(--transition-fast);
+    }
+    .topbar:hover { box-shadow: var(--shadow-md); }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 8px 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+      color: white; display: grid; place-items: center; font-size: 20px; font-weight: 800;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+    }
+    .brand-text { display: flex; flex-direction: column; justify-content: center; }
+    .brand h1, .brand strong { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); }
+    .brand span { font-size: 11px; color: var(--text-secondary); font-weight: 500; letter-spacing: 0.02em; }
+    
+    .toplinks { display: flex; gap: 4px; }
+    .toplinks a {
+      padding: 8px 16px; border-radius: var(--radius-pill);
+      font-size: 14px; font-weight: 600; color: var(--text-secondary);
+      transition: var(--transition-fast);
+    }
+    .toplinks a:hover { background: var(--bg-surface-solid); color: var(--brand-primary); box-shadow: var(--shadow-sm); }
+
+    /* =========================================
+       Hero Section
+       ========================================= */
+    .hero { padding: 60px 0 40px; text-align: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: var(--radius-pill);
+      background: var(--brand-surface); color: var(--brand-primary);
+      font-size: 13px; font-weight: 700; letter-spacing: 0.04em; border: 1px solid rgba(79, 70, 229, 0.1);
+      margin-bottom: 24px; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.05);
+    }
+    .hero h2 {
+      margin: 0 auto; font-size: clamp(32px, 5vw, 56px); font-weight: 900; line-height: 1.1; letter-spacing: -0.04em;
+      max-width: 800px; text-wrap: balance;
+    }
+    .text-gradient {
+      background: linear-gradient(135deg, var(--text-primary) 30%, var(--brand-primary) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .hero p {
+      margin: 20px auto 0; max-width: 650px; color: var(--text-secondary); font-size: 16px; line-height: 1.7; text-wrap: balance;
+    }
+
+    /* =========================================
+       Workspace Grids
+       ========================================= */
+    .workspace { display: grid; grid-template-columns: 1fr 1.2fr; gap: 32px; padding-bottom: 32px; }
+    .snippet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding-bottom: 80px; }
+    
+    .panel {
+      background: var(--bg-surface-solid); border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-md);
+      display: flex; flex-direction: column; position: relative; overflow: hidden;
+    }
+    .panel-header { margin-bottom: 24px; }
+    .panel-header h3 { margin: 0 0 8px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+    .panel-header h3 i { color: var(--brand-primary); }
+    .panel-header p { margin: 0; color: var(--text-secondary); font-size: 14px; }
+
+    /* =========================================
+       Metric Cards (Left Panel)
+       ========================================= */
+    .metric-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+    .metric {
+      background: var(--bg-base); border: 1px solid var(--border-light);
+      border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 6px;
+      transition: var(--transition-fast);
+    }
+    .metric:hover { border-color: var(--brand-primary); box-shadow: var(--shadow-sm); background: var(--bg-surface-solid); }
+    .metric span { font-size: 12px; color: var(--text-tertiary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px; }
+    .metric strong { font-size: 15px; color: var(--text-primary); font-weight: 700; }
+
+    /* Info Box */
+    .info-box {
+      background: var(--brand-surface); border: 1px solid rgba(79, 70, 229, 0.15);
+      border-radius: var(--radius-md); padding: 16px; margin-top: auto;
+    }
+    .info-box strong { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--brand-primary); font-weight: 700; margin-bottom: 4px; }
+    .info-box p { margin: 0; font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+
+    /* =========================================
+       Terminal Window (Right Panel)
+       ========================================= */
+    .mac-window {
+      background: #0f172a; border-radius: var(--radius-lg); overflow: hidden;
+      box-shadow: var(--shadow-terminal); display: flex; flex-direction: column;
+      height: 100%; min-height: 340px; border: 1px solid #1e293b;
+    }
+    .mac-header {
+      background: #1e293b; padding: 12px 16px; display: flex; align-items: center; justify-content: center;
+      border-bottom: 1px solid #334155; position: relative;
+    }
+    .mac-dots { position: absolute; left: 16px; display: flex; gap: 8px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot.red { background: #ff5f56; }
+    .dot.yellow { background: #ffbd2e; }
+    .dot.green { background: #27c93f; }
+    
+    .mac-title { color: #94a3b8; font-size: 12px; font-weight: 600; font-family: 'Inter', sans-serif; letter-spacing: 0.02em; }
+    
+    .mac-body {
+      padding: 20px; color: #e2e8f0; font-family: 'Fira Code', ui-monospace, SFMono-Regular, monospace;
+      font-size: 13px; line-height: 1.7; overflow-x: auto; flex: 1;
+    }
+    
+    /* Terminal Syntax Highlight */
+    .term-dir { color: #38bdf8; font-weight: 600; } /* Sky */
+    .term-git { color: #a78bfa; font-weight: 600; } /* Violet */
+    .term-arrow { color: #34d399; font-weight: 800; margin: 0 6px; } /* Emerald */
+    .term-cmd { color: #f8fafc; font-weight: 500; }
+    .term-out { color: #94a3b8; margin: 4px 0 16px 0; }
+    .term-highlight { color: #60a5fa; } /* Blue */
+    .term-success { color: #34d399; }
+    .cursor-blink { display: inline-block; width: 8px; height: 15px; background-color: #e2e8f0; vertical-align: middle; animation: blink 1s step-end infinite; margin-left: 6px; }
+    
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+    /* =========================================
+       Code Box (Snippets)
+       ========================================= */
+    .code-box {
+      background: #0f172a; border-radius: var(--radius-lg); padding: 20px;
+      display: flex; flex-direction: column; border: 1px solid #1e293b;
+      position: relative; overflow: hidden; box-shadow: inset 0 2px 10px rgba(0,0,0,0.2);
+      flex: 1; margin-top: 16px;
+    }
+    .code-box-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #334155;
+    }
+    .code-box-title { color: #94a3b8; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+    
+    .btn-copy {
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.05);
+      color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      display: flex; align-items: center; gap: 6px; transition: var(--transition-fast);
+    }
+    .btn-copy:hover { background: rgba(255,255,255,0.2); transform: translateY(-1px); }
+    
+    .code-content {
+      margin: 0; font-family: 'Fira Code', ui-monospace, SFMono-Regular, monospace;
+      font-size: 13px; line-height: 1.7; color: #e2e8f0; white-space: pre-wrap; word-break: break-all;
+    }
+    
+    /* Simple Code Syntax */
+    .c-kw { color: #f472b6; } /* Pink - keywords */
+    .c-str { color: #a78bfa; } /* Violet - strings */
+    .c-var { color: #38bdf8; } /* Sky - variables */
+
+    /* =========================================
+       Animations & Shared
+       ========================================= */
+    .reveal { opacity: 0; transform: translateY(20px); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+    .reveal.in { opacity: 1; transform: none; }
+    
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--text-primary); color: white; padding: 12px 24px;
+      border-radius: var(--radius-pill); font-weight: 500; font-size: 14px;
+      box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none;
+      transition: all var(--transition-spring); z-index: 100; display: flex; align-items: center; gap: 8px;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .footer { padding: 40px 0; text-align: center; color: var(--text-tertiary); font-size: 14px; font-weight: 500; }
+
+    /* RWD */
+    @media (max-width: 900px) {
+      .workspace, .snippet-grid { grid-template-columns: 1fr; }
+      .hero h2 { font-size: 32px; }
+      .mac-window { min-height: auto; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <div class="logo"><i class="ph-bold ph-toolbox"></i></div>
+        <div class="brand-text">
+          <strong>ToolSuite Studio</strong>
+          <span>數位工作台</span>
+        </div>
+      </a>
+      <nav class="toplinks">
+        <a href="index.html">總覽</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    
+    <section class="hero reveal">
+      <span class="eyebrow"><i class="ph-fill ph-terminal-window"></i> 開發環境配置展示</span>
+      <h2 class="text-gradient">打造極致的終端機體驗。</h2>
+      <p>一套將美學與生產力完美融合的 Terminal 主題配置。我們精調了配色、字體、Prompt 以及高頻指令別名，確保你在長時間撰寫程式與除錯時，依舊保持清晰舒適。</p>
+    </section>
+    
+    <section class="workspace reveal" style="transition-delay: 0.1s;">
+      
+      <aside class="panel">
+        <div class="panel-header">
+          <h3><i class="ph-duotone ph-list-dashes"></i> 主題架構摘要</h3>
+          <p>兼具高可讀性與低視覺疲勞的冷色調配置。</p>
+        </div>
+        
+        <div class="metric-list">
+          <div class="metric">
+            <span><i class="ph-fill ph-palette"></i> 核心主題</span>
+            <strong>Polar Night Pro</strong>
+          </div>
+          <div class="metric">
+            <span><i class="ph-fill ph-text-t"></i> 首選字體</span>
+            <strong>Fira Code / JetBrains</strong>
+          </div>
+          <div class="metric">
+            <span><i class="ph-fill ph-terminal"></i> Prompt 設計</span>
+            <strong>精簡路徑 + Git 分支</strong>
+          </div>
+          <div class="metric">
+            <span><i class="ph-fill ph-puzzle-piece"></i> 必要套件</span>
+            <strong>ZSH Autosuggestions</strong>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <strong><i class="ph-fill ph-lightbulb"></i> 設計理念</strong>
+          <p>配色刻意避免過亮、過於飽和的色彩，以 Slate (石板灰) 與 Indigo (靛藍) 為基底，保留資訊對比度但絕不刺眼，完美適配深色模式愛好者。</p>
+        </div>
+      </aside>
+
+      <section class="mac-window">
+        <div class="mac-header">
+          <div class="mac-dots">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+          </div>
+          <div class="mac-title">dev@toolsuite: ~/projects/web</div>
+        </div>
+        <div class="mac-body">
+          <div>
+            <span class="term-dir">~/projects/web</span> <span class="term-git">git:(main)</span> <span class="term-arrow">❯</span> <span class="term-cmd">npm run dev</span>
+          </div>
+          <div class="term-out">
+            > tool-suite@2.0.0 dev<br>
+            > vite<br><br>
+            <span class="term-highlight">VITE v6.2.1</span> ready in 185 ms<br><br>
+            ➜  Local:   <span class="term-highlight" style="text-decoration: underline;">http://localhost:5173/</span><br>
+            ➜  Network: use --host to expose
+          </div>
+
+          <div>
+            <span class="term-dir">~/projects/web</span> <span class="term-git">git:(main)</span> <span class="term-arrow">❯</span> <span class="term-cmd">git status</span>
+          </div>
+          <div class="term-out">
+            On branch main<br>
+            Your branch is up to date with 'origin/main'.<br><br>
+            <span class="term-success">nothing to commit, working tree clean</span>
+          </div>
+
+          <div>
+            <span class="term-dir">~/projects/web</span> <span class="term-git">git:(main)</span> <span class="term-arrow">❯</span><span class="cursor-blink"></span>
+          </div>
+        </div>
+      </section>
+
+    </section>
+
+    <section class="snippet-grid reveal" style="transition-delay: 0.2s;">
+      
+      <div class="panel" style="padding: 24px;">
+        <div class="panel-header" style="margin-bottom: 0;">
+          <h3><i class="ph-duotone ph-file-code"></i> .zshrc 核心配置</h3>
+          <p>將主題與插件收斂成乾淨的 Snippet，比雜亂筆記更好維護。</p>
+        </div>
+        <div class="code-box">
+          <div class="code-box-header">
+            <span class="code-box-title"><i class="ph-fill ph-code"></i> Shell Script</span>
+            <button class="btn-copy" onclick="copySnippet('zshCode')"><i class="ph-bold ph-copy"></i> Copy</button>
+          </div>
+          <pre class="code-content" id="zshCode"><span class="c-kw">export</span> <span class="c-var">ZSH</span>=<span class="c-str">"$HOME/.oh-my-zsh"</span>
+<span class="c-var">ZSH_THEME</span>=<span class="c-str">"polar-night"</span>
+
+<span class="c-var">plugins</span>=(
+  git
+  zsh-autosuggestions
+  zsh-syntax-highlighting
+)
+
+<span class="c-kw">export</span> <span class="c-var">TERM</span>=<span class="c-str">"xterm-256color"</span>
+<span class="c-kw">export</span> <span class="c-var">EDITOR</span>=<span class="c-str">"nvim"</span>
+<span class="c-kw">export</span> <span class="c-var">CLICOLOR</span>=1
+
+<span class="c-kw">source</span> <span class="c-var">$ZSH</span>/oh-my-zsh.sh</pre>
+        </div>
+      </div>
+
+      <div class="panel" style="padding: 24px;">
+        <div class="panel-header" style="margin-bottom: 0;">
+          <h3><i class="ph-duotone ph-keyboard"></i> 常用 Alias 縮寫</h3>
+          <p>讓高頻操作更短、更直覺，提升命令列作業速度。</p>
+        </div>
+        <div class="code-box">
+          <div class="code-box-header">
+            <span class="code-box-title"><i class="ph-fill ph-code"></i> Aliases</span>
+            <button class="btn-copy" onclick="copySnippet('aliasCode')"><i class="ph-bold ph-copy"></i> Copy</button>
+          </div>
+          <pre class="code-content" id="aliasCode"><span class="c-kw">alias</span> <span class="c-var">gs</span>=<span class="c-str">"git status"</span>
+<span class="c-kw">alias</span> <span class="c-var">ga</span>=<span class="c-str">"git add ."</span>
+<span class="c-kw">alias</span> <span class="c-var">gc</span>=<span class="c-str">"git commit -m"</span>
+<span class="c-kw">alias</span> <span class="c-var">gp</span>=<span class="c-str">"git push"</span>
+<span class="c-kw">alias</span> <span class="c-var">gl</span>=<span class="c-str">"git log --oneline --graph"</span>
+
+<span class="c-kw">alias</span> <span class="c-var">ll</span>=<span class="c-str">"ls -lah --color=auto"</span>
+<span class="c-kw">alias</span> <span class="c-var">serve</span>=<span class="c-str">"python3 -m http.server 8080"</span>
+<span class="c-kw">alias</span> <span class="c-var">dev</span>=<span class="c-str">"npm run dev"</span></pre>
+        </div>
+      </div>
+
+    </section>
+
+    <footer class="footer">
+      <p>&copy; 2026 ToolSuite Studio. Crafted with precision.</p>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast">
+    <i class="ph-fill ph-check-circle" style="color: #34d399; font-size: 18px;"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    // 複製程式碼片段
+    function copySnippet(elementId) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      // 提取純文字，去除 HTML span 標籤
+      const text = el.innerText || el.textContent;
+      
+      navigator.clipboard.writeText(text)
+        .then(() => showToast('已成功複製程式碼片段'))
+        .catch(() => showToast('複製失敗，請手動選取'));
+    }
+
+    // === Toast 通知與入場動畫 ===
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      if(!toast) return;
+      msgEl.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    function setupReveal() {
+      const items = document.querySelectorAll('.reveal');
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1, rootMargin: "0px 0px -50px 0px" });
+      items.forEach(el => observer.observe(el));
+    }
+
+    document.addEventListener('DOMContentLoaded', setupReveal);
+  </script>
+</body>
+</html>

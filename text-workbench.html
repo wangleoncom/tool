@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>文字處理工作台 ｜ ToolSuite Studio</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <style>
+    /* =========================================
+       Design System & Variables
+       ========================================= */
+    :root {
+      --bg-base: #f8fafc;
+      --bg-surface: rgba(255, 255, 255, 0.75);
+      --bg-surface-solid: #ffffff;
+      
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      
+      --border-light: rgba(226, 232, 240, 0.8);
+      --border-strong: rgba(203, 213, 225, 0.9);
+      
+      --brand-primary: #4f46e5;     /* Indigo */
+      --brand-secondary: #7c3aed;   /* Violet */
+      --brand-accent: #0ea5e9;      /* Sky */
+      --brand-surface: #eef2ff;
+      
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
+      --shadow-card: 0 20px 40px -8px rgba(79, 70, 229, 0.08), 0 10px 15px -3px rgba(0, 0, 0, 0.03);
+      
+      --radius-sm: 8px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-xl: 32px;
+      --radius-pill: 9999px;
+      
+      --transition-spring: 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      --transition-fast: 0.2s ease;
+      
+      --max-width: 1200px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      color: var(--text-primary);
+      background-color: var(--bg-base);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 15% 0%, rgba(79, 70, 229, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 85% 30%, rgba(14, 165, 233, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 50% 100%, rgba(124, 58, 237, 0.04) 0%, transparent 50%);
+      background-attachment: fixed;
+    }
+
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+      background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+      background-size: 32px 32px; opacity: 0.4;
+      mask-image: linear-gradient(180deg, black 0%, transparent 80%);
+      -webkit-mask-image: linear-gradient(180deg, black 0%, transparent 80%);
+    }
+
+    a { text-decoration: none; color: inherit; }
+    button, input, textarea { font: inherit; outline: none; border: none; }
+    button { cursor: pointer; }
+    
+    .wrap { width: min(calc(100% - 40px), var(--max-width)); margin: 0 auto; position: relative; }
+
+    /* =========================================
+       Navbar (Glassmorphism)
+       ========================================= */
+    .topbar {
+      position: sticky; top: 16px; z-index: 50; margin: 16px auto 0;
+      width: min(calc(100% - 32px), var(--max-width));
+      background: rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-pill);
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow var(--transition-fast);
+    }
+    .topbar:hover { box-shadow: var(--shadow-md); }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 8px 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+      color: white; display: grid; place-items: center; font-size: 20px; font-weight: 800;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+    }
+    .brand-text { display: flex; flex-direction: column; justify-content: center; }
+    .brand h1, .brand strong { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); }
+    .brand span { font-size: 11px; color: var(--text-secondary); font-weight: 500; letter-spacing: 0.02em; }
+    
+    .toplinks { display: flex; gap: 4px; }
+    .toplinks a {
+      padding: 8px 16px; border-radius: var(--radius-pill);
+      font-size: 14px; font-weight: 600; color: var(--text-secondary);
+      transition: var(--transition-fast);
+    }
+    .toplinks a:hover { background: var(--bg-surface-solid); color: var(--brand-primary); box-shadow: var(--shadow-sm); }
+
+    /* =========================================
+       Hero Section
+       ========================================= */
+    .hero { padding: 60px 0 40px; text-align: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: var(--radius-pill);
+      background: var(--brand-surface); color: var(--brand-primary);
+      font-size: 13px; font-weight: 700; letter-spacing: 0.04em; border: 1px solid rgba(79, 70, 229, 0.1);
+      margin-bottom: 24px; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.05);
+    }
+    .hero h2 {
+      margin: 0 auto; font-size: clamp(32px, 5vw, 56px); font-weight: 900; line-height: 1.1; letter-spacing: -0.04em;
+      max-width: 800px; text-wrap: balance;
+    }
+    .text-gradient {
+      background: linear-gradient(135deg, var(--text-primary) 30%, var(--brand-primary) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .hero p {
+      margin: 20px auto 0; max-width: 650px; color: var(--text-secondary); font-size: 16px; line-height: 1.7; text-wrap: balance;
+    }
+
+    /* =========================================
+       Workspace Grid
+       ========================================= */
+    .workspace {
+      display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; padding-bottom: 80px;
+    }
+    .panel {
+      background: var(--bg-surface-solid); border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-md);
+      display: flex; flex-direction: column; position: relative; overflow: hidden;
+    }
+    .panel-header { margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; }
+    .panel-header h3 { margin: 0 0 8px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+    .panel-header h3 i { color: var(--brand-primary); }
+    .panel-header p { margin: 0; color: var(--text-secondary); font-size: 14px; }
+
+    /* =========================================
+       Editor Area (Left Panel)
+       ========================================= */
+    .editor-wrapper {
+      flex: 1; display: flex; flex-direction: column; min-height: 400px;
+      background: var(--bg-base); border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg); transition: var(--transition-fast);
+      margin-bottom: 20px; overflow: hidden;
+    }
+    .editor-wrapper:focus-within {
+      border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); background: var(--bg-surface-solid);
+    }
+    
+    textarea {
+      flex: 1; width: 100%; background: transparent; padding: 24px;
+      font-size: 16px; color: var(--text-primary); font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      resize: none; line-height: 1.8;
+    }
+    textarea::placeholder { color: var(--text-tertiary); font-weight: 400; }
+
+    /* Action Buttons */
+    .action-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px;
+    }
+    .btn-tool {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px; border-radius: var(--radius-md); font-size: 13px; font-weight: 600;
+      background: var(--bg-base); border: 1px solid var(--border-light);
+      color: var(--text-secondary); transition: var(--transition-spring);
+    }
+    .btn-tool:hover {
+      background: var(--brand-surface); color: var(--brand-primary);
+      border-color: rgba(79, 70, 229, 0.2); transform: translateY(-2px);
+    }
+    .btn-tool i { font-size: 18px; }
+
+    /* =========================================
+       Insights Dashboard (Right Panel)
+       ========================================= */
+    .dashboard-container { display: flex; flex-direction: column; gap: 20px; height: 100%; }
+    
+    /* Hero Metric (Reading Time) */
+    .hero-metric {
+      background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+      border-radius: var(--radius-lg); padding: 24px; color: white;
+      display: flex; flex-direction: column; position: relative; overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+    .hero-metric::after {
+      content: ""; position: absolute; right: -20px; top: -20px; width: 120px; height: 120px;
+      border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0.15), transparent 70%); pointer-events: none;
+    }
+    .hm-title { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.8); display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .hm-value { font-size: 36px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+    .hm-value span { font-size: 16px; font-weight: 600; color: rgba(255,255,255,0.8); margin-left: 4px; }
+
+    /* Metrics Grid */
+    .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .metric-card {
+      background: var(--bg-base); border: 1px solid var(--border-light);
+      border-radius: var(--radius-md); padding: 16px;
+      display: flex; flex-direction: column; transition: var(--transition-fast);
+    }
+    .metric-card:hover { border-color: var(--border-strong); background: var(--bg-surface-solid); }
+    .mc-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .mc-title { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+    .mc-icon { color: var(--brand-accent); font-size: 18px; }
+    .mc-value { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+    /* Reading Preview / Action Box */
+    .action-box {
+      margin-top: auto; padding: 20px; border-radius: var(--radius-lg);
+      background: var(--bg-surface-solid); border: 1px solid var(--border-strong);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .action-box p { margin: 0; font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+    
+    .btn-copy {
+      padding: 12px 20px; border-radius: var(--radius-md); font-size: 14px; font-weight: 700;
+      background: var(--text-primary); color: white; display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: var(--transition-spring); width: 100%;
+    }
+    .btn-copy:hover { background: #000; box-shadow: var(--shadow-md); transform: translateY(-2px); }
+
+    /* =========================================
+       Animations & Shared
+       ========================================= */
+    .reveal { opacity: 0; transform: translateY(20px); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+    .reveal.in { opacity: 1; transform: none; }
+    
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--text-primary); color: white; padding: 12px 24px;
+      border-radius: var(--radius-pill); font-weight: 500; font-size: 14px;
+      box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none;
+      transition: all var(--transition-spring); z-index: 100; display: flex; align-items: center; gap: 8px;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .footer { padding: 40px 0; text-align: center; color: var(--text-tertiary); font-size: 14px; font-weight: 500; }
+
+    /* RWD */
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+      .hero h2 { font-size: 32px; }
+      .action-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <div class="logo"><i class="ph-bold ph-toolbox"></i></div>
+        <div class="brand-text">
+          <strong>ToolSuite Studio</strong>
+          <span>數位工作台</span>
+        </div>
+      </a>
+      <nav class="toplinks">
+        <a href="index.html">總覽</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    
+    <section class="hero reveal">
+      <span class="eyebrow"><i class="ph-fill ph-text-aa"></i> 內容創作者的排版神器</span>
+      <h2 class="text-gradient">一站完成文本淨化與統計。</h2>
+      <p>專為社群編輯、文案企劃與工程師打造。一鍵去除多餘空白、淨化排版，並提供精確的字數統計與閱讀時間預估，讓你的文本乾淨俐落。</p>
+    </section>
+    
+    <section class="workspace reveal" style="transition-delay: 0.1s;">
+      
+      <aside class="panel">
+        <div class="panel-header">
+          <div>
+            <h3><i class="ph-duotone ph-keyboard"></i> 編輯與處理區</h3>
+            <p>貼上文稿後，點擊下方工具即可直接套用格式轉換。</p>
+          </div>
+          <button class="btn-tool" id="clearBtn" style="padding: 8px 12px; background: transparent; border: none;">
+            <i class="ph-bold ph-trash"></i> 清空
+          </button>
+        </div>
+        
+        <div class="editor-wrapper">
+          <textarea id="textInput" placeholder="在此貼上您的文稿、貼文或待整理的段落..."></textarea>
+        </div>
+
+        <div class="action-grid">
+          <button class="btn-tool" id="trimBtn" title="移除文章開頭與結尾的多餘空白">
+            <i class="ph-bold ph-scissors"></i> 去頭尾空白
+          </button>
+          <button class="btn-tool" id="spaceBtn" title="將連續多個空格壓縮為一個">
+            <i class="ph-bold ph-arrows-in-line-horizontal"></i> 壓縮多餘空格
+          </button>
+          <button class="btn-tool" id="lineBtn" title="移除中間的空白行">
+            <i class="ph-bold ph-rows"></i> 移除空白行
+          </button>
+          <button class="btn-tool" id="upperBtn" title="將所有英文字母轉為大寫">
+            <i class="ph-bold ph-text-t"></i> 轉大寫
+          </button>
+          <button class="btn-tool" id="lowerBtn" title="將所有英文字母轉為小寫">
+            <i class="ph-bold ph-text-a-underlines"></i> 轉小寫
+          </button>
+        </div>
+      </aside>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h3><i class="ph-duotone ph-chart-bar"></i> 文本洞察分析</h3>
+            <p>即時統計您的文稿結構與閱讀指標。</p>
+          </div>
+        </div>
+        
+        <div class="dashboard-container">
+          
+          <div class="hero-metric">
+            <div class="hm-title"><i class="ph-fill ph-clock"></i> 預估閱讀時間</div>
+            <div class="hm-value" id="readTime">0<span>分鐘</span></div>
+          </div>
+
+          <div class="metric-grid">
+            <div class="metric-card">
+              <div class="mc-header">
+                <span class="mc-title">總字元數</span>
+                <i class="ph-fill ph-text-columns mc-icon"></i>
+              </div>
+              <div class="mc-value" id="charCount">0</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="mc-header">
+                <span class="mc-title">單字/詞彙數</span>
+                <i class="ph-fill ph-text-aa mc-icon"></i>
+              </div>
+              <div class="mc-value" id="wordCount">0</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="mc-header">
+                <span class="mc-title">總行數</span>
+                <i class="ph-fill ph-list-dashes mc-icon"></i>
+              </div>
+              <div class="mc-value" id="lineCount">0</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="mc-header">
+                <span class="mc-title">有效段落數</span>
+                <i class="ph-fill ph-paragraph mc-icon"></i>
+              </div>
+              <div class="mc-value" id="paragraphCount">0</div>
+            </div>
+          </div>
+
+          <div class="action-box">
+            <p>處理完成後，您可以一鍵複製結果並貼上至您的發布平台。</p>
+            <button class="btn-copy" id="copyTextBtn">
+              <i class="ph-bold ph-copy"></i> 複製處理後文稿
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+    </section>
+
+    <footer class="footer">
+      <p>&copy; 2026 ToolSuite Studio. Crafted with precision.</p>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast">
+    <i class="ph-fill ph-check-circle" style="color: #34d399; font-size: 18px;"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    // === DOM 元素綁定 ===
+    const textInput = document.getElementById('textInput');
+    
+    // Metrics Elements
+    const charCountEl = document.getElementById('charCount');
+    const wordCountEl = document.getElementById('wordCount');
+    const lineCountEl = document.getElementById('lineCount');
+    const paragraphCountEl = document.getElementById('paragraphCount');
+    const readTimeEl = document.getElementById('readTime');
+    
+    // Buttons
+    const trimBtn = document.getElementById('trimBtn');
+    const spaceBtn = document.getElementById('spaceBtn');
+    const lineBtn = document.getElementById('lineBtn');
+    const upperBtn = document.getElementById('upperBtn');
+    const lowerBtn = document.getElementById('lowerBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const copyTextBtn = document.getElementById('copyTextBtn');
+
+    // === 核心邏輯：即時統計 ===
+    function analyzeText() {
+      const text = textInput.value;
+      const trimmedText = text.trim();
+
+      // 1. 總字元數 (包含空白)
+      charCountEl.textContent = text.length;
+
+      // 2. 單字/詞彙數估算 (以空白分隔的單字，適合英文，中文通常算字元)
+      // 這裡採用基礎的空白分割，若為全中文環境，通常字數會等於字元數
+      wordCountEl.textContent = trimmedText ? trimmedText.split(/\s+/).length : 0;
+
+      // 3. 總行數 (包含空白行)
+      lineCountEl.textContent = text ? text.split('\n').length : 0;
+
+      // 4. 區塊段落數 (連續文字塊，排除純空白行)
+      paragraphCountEl.textContent = trimmedText ? text.split(/\n\s*\n/).filter(Boolean).length : 0;
+
+      // 5. 預估閱讀時間 (假設平均閱讀速度為每分鐘 400 字元/字)
+      const wordsPerMinute = 400;
+      const readingTime = Math.ceil(text.length / wordsPerMinute);
+      readTimeEl.innerHTML = `${text.length > 0 ? readingTime : 0}<span>分鐘</span>`;
+    }
+
+    // === 核心邏輯：文字變異處理 ===
+    function mutateText(mutationFn, successMsg) {
+      if (!textInput.value) {
+        showToast('請先輸入文字內容');
+        return;
+      }
+      textInput.value = mutationFn(textInput.value);
+      analyzeText();
+      showToast(successMsg);
+    }
+
+    // 事件綁定：工具列
+    trimBtn.onclick = () => mutateText(t => t.trim(), '已去除頭尾空白');
+    spaceBtn.onclick = () => mutateText(t => t.replace(/[ \t]+/g, ' '), '已壓縮多餘空格');
+    lineBtn.onclick = () => mutateText(t => t.split('\n').filter(line => line.trim().length > 0).join('\n'), '已移除空白行');
+    upperBtn.onclick = () => mutateText(t => t.toUpperCase(), '已轉換為大寫');
+    lowerBtn.onclick = () => mutateText(t => t.toLowerCase(), '已轉換為小寫');
+
+    // 清空按鈕
+    clearBtn.onclick = () => {
+      textInput.value = '';
+      analyzeText();
+      showToast('已清空內容');
+    };
+
+    // 複製按鈕
+    copyTextBtn.onclick = () => {
+      if (!textInput.value) {
+        showToast('沒有可複製的內容');
+        return;
+      }
+      navigator.clipboard.writeText(textInput.value)
+        .then(() => showToast('已成功複製到剪貼簿'))
+        .catch(() => showToast('複製失敗，請手動選取'));
+    };
+
+    // 綁定輸入即時分析
+    textInput.addEventListener('input', analyzeText);
+
+    // === Toast 通知與入場動畫 ===
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      if(!toast) return;
+      msgEl.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    function setupReveal() {
+      const items = document.querySelectorAll('.reveal');
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1, rootMargin: "0px 0px -50px 0px" });
+      items.forEach(el => observer.observe(el));
+    }
+
+    // 初始執行
+    document.addEventListener('DOMContentLoaded', () => {
+      setupReveal();
+      analyzeText();
+    });
+  </script>
+</body>
+</html>
