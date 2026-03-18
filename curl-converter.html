@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>cURL 轉換神器 ｜ ToolSuite Studio</title>
+  
+  <meta name="description" content="API 串接救星。貼上瀏覽器的 cURL，瞬間轉換為 Python, Node.js (Fetch/Axios) 或 Go 的完美程式碼。">
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <style>
+    /* =========================================
+       Design Tokens & Variables (Dark Theme)
+       ========================================= */
+    :root {
+      --bg-base: #0f172a; 
+      --bg-surface: rgba(30, 41, 59, 0.7);
+      
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-tertiary: #64748b;
+      
+      --brand-primary: #06b6d4;   /* Cyan */
+      --brand-secondary: #3b82f6; /* Blue */
+      --brand-accent: #0ea5e9;    /* Sky */
+      --brand-success: #10b981;   /* Emerald */
+      --brand-danger: #ef4444;    /* Red */
+      
+      --border-light: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(255, 255, 255, 0.2);
+      
+      --shadow-glow: 0 0 40px -10px rgba(6, 182, 212, 0.4);
+      --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+      
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-out: cubic-bezier(0.4, 0, 0.2, 1);
+      --ease-cinematic: cubic-bezier(0.85, 0, 0.15, 1);
+      
+      --max-width: 1200px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    
+    body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif;
+      color: var(--text-primary);
+      background-color: var(--bg-base);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .aurora-bg {
+      position: fixed; inset: 0; z-index: -1; overflow: hidden;
+      background: var(--bg-base);
+    }
+    .aurora-bg::before, .aurora-bg::after {
+      content: ''; position: absolute; width: 60vw; height: 60vw;
+      border-radius: 50%; filter: blur(120px); opacity: 0.12;
+      animation: float 20s infinite alternate ease-in-out;
+      will-change: transform;
+    }
+    .aurora-bg::before { background: var(--brand-primary); top: -20%; left: -10%; }
+    .aurora-bg::after { background: var(--brand-secondary); bottom: -20%; right: -10%; animation-delay: -10s; }
+
+    @keyframes float {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(3%, 5%) scale(1.05); }
+    }
+
+    a { text-decoration: none; color: inherit; }
+    button, input, textarea, select { font: inherit; outline: none; border: none; }
+    button { cursor: pointer; }
+    
+    .wrap { width: min(calc(100% - 48px), var(--max-width)); margin: 0 auto; position: relative; }
+
+    /* =========================================
+       🔥 載入動畫 (Modern Wipe Reveal)
+       ========================================= */
+    #modern-loader {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: #090e1a; z-index: 9999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: transform 0.8s var(--ease-cinematic); will-change: transform;
+    }
+    #modern-loader.revealed { transform: translateY(-100vh); pointer-events: none; }
+    .loader-brand { display: flex; flex-direction: column; align-items: center; gap: 20px; transition: opacity 0.4s ease, transform 0.4s var(--ease-cinematic); }
+    #modern-loader.revealed .loader-brand { opacity: 0; transform: scale(0.9) translateY(20px); }
+    
+    .loader-icon {
+      width: 64px; height: 64px; border-radius: 16px;
+      background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+      color: white; display: grid; place-items: center; font-size: 32px;
+      box-shadow: 0 10px 30px rgba(6, 182, 212, 0.4);
+      animation: iconPop 0.6s var(--ease-spring) forwards;
+    }
+
+    .loader-text {
+      display: flex; align-items: baseline; gap: 8px; opacity: 0; transform: translateY(10px);
+      animation: textReveal 0.6s var(--ease-spring) 0.15s forwards;
+    }
+    .loader-text strong {
+      font-size: 24px; font-weight: 800; letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff 40%, var(--text-secondary));
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .loader-text span {
+      font-size: 13px; font-weight: 700; color: var(--brand-primary); text-transform: uppercase; letter-spacing: 0.1em;
+      animation: trackingExpand 1s var(--ease-out) 0.15s forwards;
+    }
+
+    .loader-progress-track { width: 160px; height: 2px; background: rgba(255, 255, 255, 0.1); border-radius: 2px; overflow: hidden; position: relative; margin-top: 8px; }
+    .loader-progress-bar {
+      position: absolute; top: 0; left: 0; height: 100%; width: 100%; background: var(--brand-primary);
+      transform-origin: left; transform: scaleX(0); transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); will-change: transform;
+    }
+
+    @keyframes iconPop { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes textReveal { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
+    @keyframes trackingExpand { 0% { letter-spacing: 0em; } 100% { letter-spacing: 0.15em; } }
+
+    /* =========================================
+       Navbar 
+       ========================================= */
+    .topbar {
+      position: sticky; top: 24px; z-index: 100; margin: 24px auto 0;
+      width: min(calc(100% - 48px), var(--max-width));
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%);
+      border: 1px solid var(--border-light); border-radius: 24px;
+      transition: box-shadow 0.3s var(--ease-out);
+    }
+    .topbar:hover { box-shadow: var(--shadow-glow); border-color: var(--border-strong); }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; }
+    
+    .brand { display: flex; align-items: center; gap: 12px; transition: opacity 0.2s; }
+    .brand:hover { opacity: 0.8; }
+    .logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary)); color: white; display: grid; place-items: center; font-size: 20px; box-shadow: 0 4px 12px rgba(6, 182, 212, 0.4); }
+    .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.02em; color: var(--text-primary); }
+    .brand span { font-size: 11px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .toplinks { display: flex; gap: 8px; }
+    .toplinks a { padding: 8px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--text-secondary); transition: all 0.2s var(--ease-out); display: flex; align-items: center; gap: 6px; }
+    .toplinks a:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.05); }
+
+    /* =========================================
+       Hero Section
+       ========================================= */
+    .hero { padding: 60px 0 40px; text-align: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 99px;
+      background: rgba(6, 182, 212, 0.1); color: var(--brand-primary);
+      font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+      border: 1px solid rgba(6, 182, 212, 0.2); margin-bottom: 24px;
+      box-shadow: 0 0 20px rgba(6, 182, 212, 0.15);
+    }
+    .hero h2 { margin: 0 auto; font-size: clamp(32px, 5vw, 56px); font-weight: 900; line-height: 1.1; letter-spacing: -0.03em; max-width: 800px; }
+    .text-gradient { background: linear-gradient(to right, #fff 30%, var(--text-secondary) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { margin: 20px auto 0; max-width: 650px; color: var(--text-secondary); font-size: 16px; line-height: 1.7; text-wrap: balance; }
+
+    /* =========================================
+       Workspace Grid & Panels
+       ========================================= */
+    .workspace { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding-bottom: 80px; }
+    
+    .panel {
+      background: var(--bg-surface); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-light); border-radius: 24px; padding: 24px;
+      display: flex; flex-direction: column; position: relative; overflow: hidden;
+      box-shadow: var(--shadow-card); transition: border-color 0.3s var(--ease-out);
+      --mouse-x: 50%; --mouse-y: 50%;
+    }
+    .panel::before {
+      content: ""; position: absolute; inset: 0; z-index: 0;
+      background: radial-gradient(800px circle at var(--mouse-x) var(--mouse-y), rgba(255, 255, 255, 0.04), transparent 40%);
+      opacity: 0; transition: opacity 0.5s; pointer-events: none;
+    }
+    .panel:hover::before { opacity: 1; }
+    .panel > * { position: relative; z-index: 1; }
+
+    .panel-header { margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; }
+    .panel-header h3 { margin: 0 0 8px; font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; color: var(--text-primary); }
+    .panel-header h3 i { color: var(--brand-primary); font-size: 24px; }
+    .panel-header p { margin: 0; color: var(--text-tertiary); font-size: 13px; }
+
+    /* =========================================
+       Editor Area (Left Panel)
+       ========================================= */
+    .editor-wrapper {
+      flex: 1; display: flex; flex-direction: column; min-height: 450px;
+      background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border-strong);
+      border-radius: 16px; transition: all 0.3s var(--ease-out);
+      position: relative; overflow: hidden;
+    }
+    .editor-wrapper:focus-within {
+      border-color: var(--brand-primary); box-shadow: 0 0 0 4px rgba(6, 182, 212, 0.15); background: rgba(30, 41, 59, 0.9);
+    }
+    
+    textarea {
+      flex: 1; width: 100%; background: transparent; padding: 20px;
+      font-size: 14px; color: var(--text-primary); font-family: 'Fira Code', monospace;
+      resize: none; line-height: 1.6; word-break: break-all;
+    }
+    textarea::placeholder { color: var(--text-tertiary); font-family: 'Inter', sans-serif; font-size: 15px; }
+
+    .editor-tools {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.2);
+    }
+    .badge { font-size: 11px; font-weight: 700; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px;}
+    .badge.active { color: var(--brand-primary); }
+    
+    .btn-tool {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      background: rgba(255,255,255,0.05); border: 1px solid transparent;
+      color: var(--text-secondary); transition: all 0.3s var(--ease-spring);
+    }
+    .btn-tool:hover { background: rgba(255,255,255,0.1); color: var(--text-primary); }
+
+    /* =========================================
+       Output & Code Gen (Right Panel)
+       ========================================= */
+    
+    /* Language Tabs */
+    .lang-tabs {
+      display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 4px;
+    }
+    .lang-tabs::-webkit-scrollbar { height: 4px; }
+    .lang-tabs::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+    
+    .lang-btn {
+      padding: 10px 16px; border-radius: 12px; background: rgba(15, 23, 42, 0.4);
+      border: 1px solid var(--border-strong); color: var(--text-secondary); font-size: 13px; font-weight: 600;
+      display: flex; align-items: center; gap: 8px; transition: all 0.3s var(--ease-spring); white-space: nowrap;
+    }
+    .lang-btn:hover { background: rgba(255,255,255,0.05); color: var(--text-primary); }
+    .lang-btn.active {
+      background: rgba(6, 182, 212, 0.15); border-color: var(--brand-primary);
+      color: var(--brand-accent); box-shadow: 0 0 15px rgba(6, 182, 212, 0.2);
+    }
+
+    /* Output Box */
+    .code-box {
+      flex: 1; background: #090e1a; border-radius: 16px; padding: 0;
+      display: flex; flex-direction: column; border: 1px solid #1e293b;
+      position: relative; overflow: hidden; box-shadow: inset 0 2px 15px rgba(0,0,0,0.3); min-height: 400px;
+    }
+    .code-box-header {
+      display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.03);
+      padding: 12px 16px; border-bottom: 1px solid var(--border-strong);
+    }
+    .code-box-title { color: var(--text-tertiary); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+    
+    .btn-copy {
+      background: var(--brand-primary); border: none;
+      color: #fff; padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; gap: 6px; transition: var(--transition-spring);
+    }
+    .btn-copy:hover { background: #0891b2; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(6, 182, 212, 0.3); }
+
+    .code-content { margin: 0; padding: 20px; overflow-y: auto; flex: 1; }
+    .code-content code {
+      font-family: 'Fira Code', monospace; font-size: 13px; line-height: 1.7; color: #e2e8f0; white-space: pre-wrap; word-break: break-all;
+    }
+
+    /* Syntax Highlighting */
+    .hl-kw { color: #f472b6; font-weight: 600;}   /* Pink - Keywords */
+    .hl-str { color: #a78bfa; }                   /* Violet - Strings */
+    .hl-func { color: #38bdf8; }                  /* Sky - Functions */
+    .hl-obj { color: #34d399; }                   /* Emerald - Objects/Vars */
+    .hl-num { color: #fb923c; }                   /* Orange - Numbers */
+    .hl-err { color: #ef4444; }                   /* Red - Error */
+    .hl-comment { color: #64748b; font-style: italic; } /* Slate - Comment */
+
+    /* =========================================
+       Animations & Shared
+       ========================================= */
+    .reveal { opacity: 0; transform: translateY(30px); }
+    .reveal.in { animation: revealUp 0.8s var(--ease-spring) forwards; }
+    @keyframes revealUp { to { opacity: 1; transform: translateY(0); } }
+    
+    .toast {
+      position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #1e293b; border: 1px solid var(--border-strong); color: white; padding: 12px 24px;
+      border-radius: 99px; font-weight: 600; font-size: 14px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5); opacity: 0; pointer-events: none;
+      transition: all 0.4s var(--ease-spring); z-index: 100; display: flex; align-items: center; gap: 10px;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .footer { padding: 40px 0; text-align: center; color: var(--text-tertiary); font-size: 14px; border-top: 1px solid var(--border-light); }
+
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+      .hero h2 { font-size: 36px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="modern-loader">
+    <div class="loader-brand">
+      <div class="loader-icon"><i class="ph-bold ph-terminal"></i></div>
+      <div class="loader-text"><strong>ToolSuite</strong><span>Studio</span></div>
+      <div class="loader-progress-track"><div class="loader-progress-bar" id="loaderProgress"></div></div>
+    </div>
+  </div>
+
+  <div class="aurora-bg"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <div class="logo"><i class="ph-bold ph-toolbox"></i></div>
+        <div class="brand-text"><h1>ToolSuite</h1><span>Studio</span></div>
+      </a>
+      <nav class="toplinks"><a href="index.html"><i class="ph-bold ph-arrow-left"></i> 返回總覽</a></nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    
+    <section class="hero reveal">
+      <span class="eyebrow"><i class="ph-fill ph-code"></i> 前後端工程師的翻譯蒟蒻</span>
+      <h2><span class="text-gradient">cURL 轉為完美的程式碼。</span></h2>
+      <p>從瀏覽器或 API 文件複製 cURL 指令，貼上後瞬間轉換為 Python、Node.js、Go 等主流語言請求代碼。100% 本地解析，API Token 絕不外流。</p>
+    </section>
+    
+    <section class="workspace reveal" style="animation-delay: 0.1s;">
+      
+      <aside class="panel">
+        <div class="panel-header">
+          <div>
+            <h3><i class="ph-duotone ph-terminal"></i> 輸入 cURL 指令</h3>
+            <p>請將 cURL 完整內容貼入下方。</p>
+          </div>
+        </div>
+        
+        <div class="editor-wrapper">
+          <div class="editor-tools">
+            <span class="badge" id="parseStatus"><i class="ph-bold ph-circle-dashed"></i> 等待輸入</span>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn-tool" id="loadSampleBtn"><i class="ph-bold ph-lightning"></i> 載入範例</button>
+              <button class="btn-tool" id="clearBtn"><i class="ph-bold ph-trash"></i> 清空</button>
+            </div>
+          </div>
+          <textarea id="curlInput" placeholder="curl -X POST https://api.example.com/v1/data \
+  -H 'Authorization: Bearer TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{&quot;key&quot;: &quot;value&quot;}'"></textarea>
+        </div>
+      </aside>
+
+      <section class="panel">
+        <div class="panel-header" style="margin-bottom: 16px;">
+          <div>
+            <h3><i class="ph-duotone ph-code-block"></i> 轉換結果</h3>
+            <p>選擇語言並複製產出的程式碼。</p>
+          </div>
+        </div>
+        
+        <div class="lang-tabs" id="langTabs">
+          <button class="lang-btn active" data-lang="fetch"><i class="ph-fill ph-file-js"></i> Fetch (Node/Web)</button>
+          <button class="lang-btn" data-lang="axios"><i class="ph-fill ph-file-js"></i> Axios</button>
+          <button class="lang-btn" data-lang="python"><i class="ph-fill ph-file-py"></i> Python (Requests)</button>
+          <button class="lang-btn" data-lang="go"><i class="ph-fill ph-file-text"></i> Go (net/http)</button>
+          <button class="lang-btn" data-lang="php"><i class="ph-fill ph-file-code"></i> PHP (cURL)</button>
+        </div>
+
+        <div class="code-box">
+          <div class="code-box-header">
+            <span class="code-box-title" id="outputTitle"><i class="ph-fill ph-terminal-window"></i> fetch_request.js</span>
+            <button class="btn-copy" id="copyCodeBtn"><i class="ph-bold ph-copy"></i> 複製代碼</button>
+          </div>
+          <pre class="code-content"><code id="codeOutput" style="color: var(--text-tertiary);">// 請於左側貼上 cURL 指令以生成程式碼</code></pre>
+        </div>
+
+      </section>
+
+    </section>
+
+    <footer class="footer">
+      <p>&copy; 2026 ToolSuite Studio. Crafted with precision & code.</p>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast">
+    <i class="ph-fill ph-check-circle" style="color: var(--brand-success); font-size: 20px;"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    // === 1. 載入動畫 ===
+    window.addEventListener('DOMContentLoaded', () => {
+      const progressBar = document.getElementById('loaderProgress');
+      const loader = document.getElementById('modern-loader');
+      setTimeout(() => progressBar.style.transform = 'scaleX(1)', 50);
+      setTimeout(() => {
+        loader.classList.add('revealed');
+        initPageLogic(); 
+      }, 950);
+    });
+
+    function initPageLogic() {
+      // Spotlight Effect
+      document.querySelectorAll('.panel').forEach(panel => {
+        panel.addEventListener('mousemove', e => {
+          const rect = panel.getBoundingClientRect();
+          panel.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+          panel.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+        });
+      });
+
+      // Reveal 動畫
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) { entry.target.classList.add('in'); observer.unobserve(entry.target); }
+        });
+      }, { threshold: 0.1 });
+      document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    }
+
+    // === 2. cURL 解析引擎 (純前端 Regex 實作) ===
+    function parseCurlCommand(curlStr) {
+      if (!curlStr || !curlStr.trim().toLowerCase().startsWith('curl')) {
+        return null;
+      }
+
+      let method = 'GET';
+      let url = '';
+      let headers = {};
+      let data = null;
+
+      // 1. 移除換行符號 (處理反斜線換行)
+      let cleanStr = curlStr.replace(/\\\r?\n/g, ' ');
+
+      // 2. 提取 URL (尋找不是以 -H, -d, -X 等 flag 開頭的 http)
+      // 這個 Regex 會抓取引號包起來的 URL 或單純的 URL
+      const urlMatch = cleanStr.match(/['"](https?:\/\/[^\s'"]+)['"]/i) || cleanStr.match(/(?:^|\s)(https?:\/\/[^\s'"]+)/i);
+      if (urlMatch) {
+        url = urlMatch[1];
+      } else {
+        return null; // 找不到 URL 就視為失敗
+      }
+
+      // 3. 提取 Method (-X 或 --request)
+      const methodMatch = cleanStr.match(/(?:-X|--request)\s+['"]?([A-Z]+)['"]?/i);
+      if (methodMatch) {
+        method = methodMatch[1].toUpperCase();
+      }
+
+      // 4. 提取 Headers (-H 或 --header)
+      // 使用 g flag 全局匹配
+      const headerRegex = /(?:-H|--header)\s+['"]([^'"]+)['"]/g;
+      let match;
+      while ((match = headerRegex.exec(cleanStr)) !== null) {
+        const headerStr = match[1];
+        const splitIndex = headerStr.indexOf(':');
+        if (splitIndex > 0) {
+          const key = headerStr.substring(0, splitIndex).trim();
+          const val = headerStr.substring(splitIndex + 1).trim();
+          headers[key] = val;
+        }
+      }
+
+      // 5. 提取 Data (-d, --data, --data-raw, --data-binary)
+      const dataRegex = /(?:-d|--data|--data-raw|--data-binary)\s+('[^']*'|"[^"]*")/g;
+      let dataMatches = [];
+      while ((match = dataRegex.exec(cleanStr)) !== null) {
+        // 去除頭尾引號
+        let d = match[1].substring(1, match[1].length - 1);
+        dataMatches.push(d);
+      }
+      
+      if (dataMatches.length > 0) {
+        // 若有多個 -d，cURL 會用 & 連接
+        data = dataMatches.join('&');
+        if (!methodMatch) method = 'POST'; // 有 body 預設為 POST
+      }
+
+      return { url, method, headers, data };
+    }
+
+    // === 3. 程式碼生成器 (Code Generators) ===
+    
+    // 工具函數：漂亮地列印 JSON 物件
+    function formatObj(obj, indent = 2) {
+      const space = ' '.repeat(indent);
+      const keys = Object.keys(obj);
+      if (keys.length === 0) return '{}';
+      let str = '{\n';
+      keys.forEach((k, i) => {
+        str += `${space}  '${k}': '${obj[k]}'${i < keys.length - 1 ? ',' : ''}\n`;
+      });
+      str += `${space}}`;
+      return str;
+    }
+
+    const generators = {
+      fetch: (req) => {
+        let code = `<span class="hl-kw">const</span> <span class="hl-obj">url</span> = <span class="hl-str">'${req.url}'</span>;\n`;
+        code += `<span class="hl-kw">const</span> <span class="hl-obj">options</span> = {\n`;
+        code += `  <span class="hl-prop">method</span>: <span class="hl-str">'${req.method}'</span>,\n`;
+        if (Object.keys(req.headers).length > 0) {
+          code += `  <span class="hl-prop">headers</span>: ${formatObj(req.headers, 2)},\n`;
+        }
+        if (req.data) {
+          code += `  <span class="hl-prop">body</span>: <span class="hl-str">\`${req.data}\`</span>\n`;
+        }
+        code += `};\n\n`;
+        code += `<span class="hl-func">fetch</span>(<span class="hl-obj">url</span>, <span class="hl-obj">options</span>)\n`;
+        code += `  .<span class="hl-func">then</span>(res => res.<span class="hl-func">json</span>())\n`;
+        code += `  .<span class="hl-func">then</span>(json => console.<span class="hl-func">log</span>(json))\n`;
+        code += `  .<span class="hl-func">catch</span>(err => console.<span class="hl-func">error</span>(<span class="hl-str">'error:'</span>, err));`;
+        return { code, title: 'fetch_request.js' };
+      },
+      
+      axios: (req) => {
+        let code = `<span class="hl-kw">import</span> axios <span class="hl-kw">from</span> <span class="hl-str">'axios'</span>;\n\n`;
+        code += `<span class="hl-kw">const</span> <span class="hl-obj">options</span> = {\n`;
+        code += `  <span class="hl-prop">method</span>: <span class="hl-str">'${req.method}'</span>,\n`;
+        code += `  <span class="hl-prop">url</span>: <span class="hl-str">'${req.url}'</span>,\n`;
+        if (Object.keys(req.headers).length > 0) {
+          code += `  <span class="hl-prop">headers</span>: ${formatObj(req.headers, 2)},\n`;
+        }
+        if (req.data) {
+          // 嘗試判斷是否為 JSON
+          let dataStr = `  <span class="hl-prop">data</span>: <span class="hl-str">\`${req.data}\`</span>\n`;
+          if(req.headers['Content-Type']?.includes('json')) {
+            try { JSON.parse(req.data); dataStr = `  <span class="hl-prop">data</span>: ${req.data}\n`; } catch(e){}
+          }
+          code += dataStr;
+        }
+        code += `};\n\n`;
+        code += `axios.<span class="hl-func">request</span>(<span class="hl-obj">options</span>)\n`;
+        code += `  .<span class="hl-func">then</span>(res => console.<span class="hl-func">log</span>(res.data))\n`;
+        code += `  .<span class="hl-func">catch</span>(err => console.<span class="hl-func">error</span>(err));`;
+        return { code, title: 'axios_request.js' };
+      },
+
+      python: (req) => {
+        let code = `<span class="hl-kw">import</span> requests\n\n`;
+        code += `<span class="hl-obj">url</span> = <span class="hl-str">"${req.url}"</span>\n`;
+        
+        if (Object.keys(req.headers).length > 0) {
+          code += `<span class="hl-obj">headers</span> = {\n`;
+          Object.keys(req.headers).forEach(k => {
+            code += `    <span class="hl-str">"${k}"</span>: <span class="hl-str">"${req.headers[k]}"</span>,\n`;
+          });
+          code += `}\n`;
+        }
+        
+        if (req.data) {
+          code += `<span class="hl-obj">payload</span> = <span class="hl-str">"""${req.data}"""</span>\n`;
+        }
+        
+        code += `\n<span class="hl-obj">response</span> = requests.<span class="hl-func">request</span>(<span class="hl-str">"${req.method}"</span>, url`;
+        if (req.data) code += `, data=payload`;
+        if (Object.keys(req.headers).length > 0) code += `, headers=headers`;
+        code += `)\n\n`;
+        code += `<span class="hl-func">print</span>(response.text)`;
+        return { code, title: 'request.py' };
+      },
+
+      go: (req) => {
+        let code = `<span class="hl-kw">package</span> main\n\n`;
+        code += `<span class="hl-kw">import</span> (\n  <span class="hl-str">"fmt"</span>\n  <span class="hl-str">"io/ioutil"</span>\n  <span class="hl-str">"net/http"</span>\n`;
+        if (req.data) code += `  <span class="hl-str">"strings"</span>\n`;
+        code += `)\n\n`;
+        code += `<span class="hl-kw">func</span> <span class="hl-func">main</span>() {\n`;
+        code += `  <span class="hl-obj">url</span> := <span class="hl-str">"${req.url}"</span>\n`;
+        if (req.data) {
+          code += `  <span class="hl-obj">payload</span> := strings.<span class="hl-func">NewReader</span>(<span class="hl-str">\`${req.data}\`</span>)\n`;
+          code += `  <span class="hl-obj">req</span>, _ := http.<span class="hl-func">NewRequest</span>(<span class="hl-str">"${req.method}"</span>, url, payload)\n`;
+        } else {
+          code += `  <span class="hl-obj">req</span>, _ := http.<span class="hl-func">NewRequest</span>(<span class="hl-str">"${req.method}"</span>, url, <span class="hl-kw">nil</span>)\n`;
+        }
+        
+        Object.keys(req.headers).forEach(k => {
+          code += `  req.Header.<span class="hl-func">Add</span>(<span class="hl-str">"${k}"</span>, <span class="hl-str">"${req.headers[k]}"</span>)\n`;
+        });
+        
+        code += `\n  <span class="hl-obj">res</span>, _ := http.DefaultClient.<span class="hl-func">Do</span>(req)\n`;
+        code += `  <span class="hl-kw">defer</span> res.Body.<span class="hl-func">Close</span>()\n\n`;
+        code += `  <span class="hl-obj">body</span>, _ := ioutil.<span class="hl-func">ReadAll</span>(res.Body)\n`;
+        code += `  fmt.<span class="hl-func">Println</span>(string(body))\n}`;
+        return { code, title: 'main.go' };
+      },
+
+      php: (req) => {
+        let code = `<span class="hl-kw">&lt;?php</span>\n\n`;
+        code += `<span class="hl-obj">$curl</span> = <span class="hl-func">curl_init</span>();\n\n`;
+        code += `<span class="hl-func">curl_setopt_array</span>($curl, [\n`;
+        code += `  CURLOPT_URL => <span class="hl-str">"${req.url}"</span>,\n`;
+        code += `  CURLOPT_RETURNTRANSFER => <span class="hl-kw">true</span>,\n`;
+        code += `  CURLOPT_CUSTOMREQUEST => <span class="hl-str">"${req.method}"</span>,\n`;
+        if (req.data) {
+          code += `  CURLOPT_POSTFIELDS => <span class="hl-str">'${req.data}'</span>,\n`;
+        }
+        if (Object.keys(req.headers).length > 0) {
+          code += `  CURLOPT_HTTPHEADER => [\n`;
+          Object.keys(req.headers).forEach(k => {
+            code += `    <span class="hl-str">"${k}: ${req.headers[k]}"</span>,\n`;
+          });
+          code += `  ],\n`;
+        }
+        code += `]);\n\n`;
+        code += `<span class="hl-obj">$response</span> = <span class="hl-func">curl_exec</span>($curl);\n`;
+        code += `<span class="hl-func">curl_close</span>($curl);\n\n`;
+        code += `<span class="hl-kw">echo</span> $response;\n`;
+        return { code, title: 'request.php' };
+      }
+    };
+
+    // === 4. UI 互動邏輯 ===
+    let currentLang = 'fetch';
+    const curlInput = document.getElementById('curlInput');
+    const codeOutput = document.getElementById('codeOutput');
+    const outputTitle = document.getElementById('outputTitle');
+    const parseStatus = document.getElementById('parseStatus');
+    const copyBtn = document.getElementById('copyCodeBtn');
+
+    function processCurl() {
+      const curlStr = curlInput.value.trim();
+      if (!curlStr) {
+        codeOutput.innerHTML = '<span style="color: var(--text-tertiary)">// 請於左側貼上 cURL 指令以生成程式碼</span>';
+        parseStatus.innerHTML = '<i class="ph-bold ph-circle-dashed"></i> 等待輸入';
+        parseStatus.classList.remove('active');
+        return;
+      }
+
+      const req = parseCurlCommand(curlStr);
+      if (req) {
+        // 解析成功
+        parseStatus.innerHTML = '<i class="ph-bold ph-check-circle"></i> 解析成功';
+        parseStatus.classList.add('active');
+        parseStatus.style.color = 'var(--brand-success)';
+        
+        const result = generators[currentLang](req);
+        codeOutput.innerHTML = result.code;
+        outputTitle.innerHTML = `<i class="ph-fill ph-terminal-window"></i> ${result.title}`;
+      } else {
+        // 解析失敗
+        parseStatus.innerHTML = '<i class="ph-bold ph-warning-circle"></i> 無法解析 cURL';
+        parseStatus.style.color = 'var(--brand-danger)';
+        codeOutput.innerHTML = '<span class="hl-err">// Error: 無效的 cURL 格式。請確保內容以 "curl" 開頭且包含有效網址。</span>';
+      }
+    }
+
+    // 監聽輸入
+    curlInput.addEventListener('input', () => {
+      // 簡單的防抖
+      clearTimeout(window._curlTimer);
+      window._curlTimer = setTimeout(processCurl, 300);
+    });
+
+    // 語言 Tabs 切換
+    const langBtns = document.querySelectorAll('.lang-btn');
+    langBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        langBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentLang = btn.dataset.lang;
+        processCurl(); // 重新生成
+      });
+    });
+
+    // 功能按鈕
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      curlInput.value = '';
+      processCurl();
+      showToast('已清空輸入區');
+    });
+
+    document.getElementById('loadSampleBtn').addEventListener('click', () => {
+      curlInput.value = `curl -X POST https://api.openai.com/v1/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer YOUR_API_KEY" \\
+  -d '{
+    "model": "gpt-4",
+    "messages": [{"role": "user", "content": "Hello!"}]
+  }'`;
+      processCurl();
+      showToast('已載入 API 請求範例');
+    });
+
+    // 複製程式碼
+    copyBtn.addEventListener('click', () => {
+      const text = codeOutput.innerText;
+      if(text && !text.includes('Error:') && !text.includes('等待輸入')) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast('程式碼已成功複製'))
+          .catch(() => showToast('複製失敗', true));
+      } else {
+        showToast('沒有可複製的程式碼', true);
+      }
+    });
+
+    // === Toast 通知 ===
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      if(!toast) return;
+      msgEl.textContent = message;
+      
+      if(isError) {
+        toast.style.borderColor = 'var(--brand-danger)';
+        toast.querySelector('i').className = 'ph-fill ph-warning-circle';
+        toast.querySelector('i').style.color = 'var(--brand-danger)';
+      } else {
+        toast.style.borderColor = 'var(--border-strong)';
+        toast.querySelector('i').className = 'ph-fill ph-check-circle';
+        toast.querySelector('i').style.color = 'var(--brand-success)';
+      }
+
+      toast.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+  </script>
+</body>
+</html>

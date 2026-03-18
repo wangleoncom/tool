@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cron 排程產生器 ｜ ToolSuite Studio</title>
+  
+  <meta name="description" content="Linux 與 CI/CD 必備。視覺化設定秒、分、時、日、月，自動翻譯為白話文並預覽未來 5 次執行時間。">
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&family=Fira+Code:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script src="https://unpkg.com/cronstrue@2.47.0/dist/cronstrue-i18n.min.js"></script>
+
+  <style>
+    /* =========================================
+       Design Tokens & Variables (Dark Theme)
+       ========================================= */
+    :root {
+      --bg-base: #0f172a; 
+      --bg-surface: rgba(30, 41, 59, 0.7);
+      
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-tertiary: #64748b;
+      
+      --brand-primary: #06b6d4;   /* Cyan */
+      --brand-secondary: #10b981; /* Emerald */
+      --brand-accent: #22d3ee;    /* Light Cyan */
+      --brand-danger: #ef4444;    /* Red */
+      
+      --border-light: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(255, 255, 255, 0.2);
+      
+      --shadow-glow: 0 0 40px -10px rgba(6, 182, 212, 0.4);
+      --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+      
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-out: cubic-bezier(0.4, 0, 0.2, 1);
+      --ease-cinematic: cubic-bezier(0.85, 0, 0.15, 1);
+      
+      --max-width: 1200px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    
+    body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif;
+      color: var(--text-primary); background-color: var(--bg-base);
+      min-height: 100vh; line-height: 1.6; overflow-x: hidden; position: relative;
+    }
+
+    .aurora-bg {
+      position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg-base);
+    }
+    .aurora-bg::before, .aurora-bg::after {
+      content: ''; position: absolute; width: 60vw; height: 60vw; border-radius: 50%; filter: blur(120px); opacity: 0.12;
+      animation: float 20s infinite alternate ease-in-out; will-change: transform;
+    }
+    .aurora-bg::before { background: var(--brand-primary); top: -20%; left: -10%; }
+    .aurora-bg::after { background: var(--brand-secondary); bottom: -20%; right: -10%; animation-delay: -10s; }
+
+    @keyframes float { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(3%, 5%) scale(1.05); } }
+
+    a { text-decoration: none; color: inherit; }
+    button, input, textarea, select { font: inherit; outline: none; border: none; }
+    button { cursor: pointer; }
+    
+    .wrap { width: min(calc(100% - 48px), var(--max-width)); margin: 0 auto; position: relative; }
+
+    /* =========================================
+       🔥 載入動畫 (Modern Wipe Reveal)
+       ========================================= */
+    #modern-loader {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #090e1a; z-index: 9999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: transform 0.8s var(--ease-cinematic); will-change: transform;
+    }
+    #modern-loader.revealed { transform: translateY(-100vh); pointer-events: none; }
+    .loader-brand { display: flex; flex-direction: column; align-items: center; gap: 20px; transition: opacity 0.4s ease, transform 0.4s var(--ease-cinematic); }
+    #modern-loader.revealed .loader-brand { opacity: 0; transform: scale(0.9) translateY(20px); }
+    
+    .loader-icon {
+      width: 64px; height: 64px; border-radius: 16px; background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+      color: white; display: grid; place-items: center; font-size: 32px; box-shadow: 0 10px 30px rgba(6, 182, 212, 0.4);
+      animation: iconPop 0.6s var(--ease-spring) forwards;
+    }
+    .loader-text { display: flex; align-items: baseline; gap: 8px; opacity: 0; transform: translateY(10px); animation: textReveal 0.6s var(--ease-spring) 0.15s forwards; }
+    .loader-text strong { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; background: linear-gradient(135deg, #ffffff 40%, var(--text-secondary)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .loader-text span { font-size: 13px; font-weight: 700; color: var(--brand-accent); text-transform: uppercase; letter-spacing: 0.1em; animation: trackingExpand 1s var(--ease-out) 0.15s forwards; }
+    .loader-progress-track { width: 160px; height: 2px; background: rgba(255, 255, 255, 0.1); border-radius: 2px; overflow: hidden; position: relative; margin-top: 8px; }
+    .loader-progress-bar { position: absolute; top: 0; left: 0; height: 100%; width: 100%; background: var(--brand-accent); transform-origin: left; transform: scaleX(0); transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); will-change: transform; }
+
+    @keyframes iconPop { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes textReveal { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
+    @keyframes trackingExpand { 0% { letter-spacing: 0em; } 100% { letter-spacing: 0.15em; } }
+
+    /* =========================================
+       Navbar 
+       ========================================= */
+    .topbar {
+      position: sticky; top: 24px; z-index: 100; margin: 24px auto 0; width: min(calc(100% - 48px), var(--max-width));
+      background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%);
+      border: 1px solid var(--border-light); border-radius: 24px; transition: box-shadow 0.3s var(--ease-out);
+    }
+    .topbar:hover { box-shadow: var(--shadow-glow); border-color: var(--border-strong); }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; }
+    .brand { display: flex; align-items: center; gap: 12px; transition: opacity 0.2s; }
+    .brand:hover { opacity: 0.8; }
+    .logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary)); color: white; display: grid; place-items: center; font-size: 20px; box-shadow: 0 4px 12px rgba(6, 182, 212, 0.4); }
+    .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.02em; color: var(--text-primary); }
+    .brand span { font-size: 11px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .toplinks { display: flex; gap: 8px; }
+    .toplinks a { padding: 8px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--text-secondary); transition: all 0.2s var(--ease-out); display: flex; align-items: center; gap: 6px; }
+    .toplinks a:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.05); }
+
+    /* =========================================
+       Hero Section
+       ========================================= */
+    .hero { padding: 60px 0 40px; text-align: center; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 99px; background: rgba(6, 182, 212, 0.1); color: var(--brand-accent); font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; border: 1px solid rgba(6, 182, 212, 0.2); margin-bottom: 24px; box-shadow: 0 0 20px rgba(6, 182, 212, 0.15); }
+    .hero h2 { margin: 0 auto; font-size: clamp(32px, 5vw, 56px); font-weight: 900; line-height: 1.1; letter-spacing: -0.03em; max-width: 800px; }
+    .text-gradient { background: linear-gradient(to right, #fff 30%, var(--text-secondary) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { margin: 20px auto 0; max-width: 650px; color: var(--text-secondary); font-size: 16px; line-height: 1.7; text-wrap: balance; }
+
+    /* =========================================
+       Workspace Grid & Panels
+       ========================================= */
+    .workspace { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding-bottom: 80px; }
+    
+    .panel {
+      background: var(--bg-surface); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-light); border-radius: 24px; padding: 32px;
+      display: flex; flex-direction: column; position: relative; overflow: hidden;
+      box-shadow: var(--shadow-card); transition: border-color 0.3s var(--ease-out);
+      --mouse-x: 50%; --mouse-y: 50%;
+    }
+    .panel::before {
+      content: ""; position: absolute; inset: 0; z-index: 0;
+      background: radial-gradient(800px circle at var(--mouse-x) var(--mouse-y), rgba(255, 255, 255, 0.04), transparent 40%);
+      opacity: 0; transition: opacity 0.5s; pointer-events: none;
+    }
+    .panel:hover::before { opacity: 1; }
+    .panel > * { position: relative; z-index: 1; }
+
+    .panel-header { margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; }
+    .panel-header h3 { margin: 0 0 8px; font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; color: var(--text-primary); }
+    .panel-header h3 i { color: var(--brand-primary); font-size: 24px; }
+    .panel-header p { margin: 0; color: var(--text-tertiary); font-size: 13px; }
+
+    /* =========================================
+       Left Panel: Inputs & Presets
+       ========================================= */
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px dashed var(--border-strong); }
+    .btn-preset {
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border-strong);
+      color: var(--text-secondary); padding: 10px 12px; border-radius: 12px; font-size: 13px; font-weight: 600;
+      transition: all 0.3s ease; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+    }
+    .btn-preset:hover { background: rgba(6, 182, 212, 0.15); color: var(--text-primary); border-color: var(--brand-primary); }
+    .btn-preset span.cron-exp { font-family: 'Fira Code', monospace; color: var(--brand-accent); font-size: 12px; }
+
+    /* Segmented Terminal Input */
+    .field-label { font-size: 13px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; display: block; }
+    
+    .cron-segments {
+      display: flex; gap: 8px; margin-bottom: 16px;
+    }
+    .cron-segment {
+      flex: 1; display: flex; flex-direction: column; gap: 6px; align-items: center;
+    }
+    .cron-segment input {
+      width: 100%; background: #090e1a; border: 1px solid var(--border-strong);
+      border-radius: 12px; padding: 16px 0; color: var(--brand-accent); font-family: 'Fira Code', monospace;
+      font-size: 24px; font-weight: 700; text-align: center; transition: 0.3s;
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.2);
+    }
+    .cron-segment input:focus { border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2), inset 0 2px 10px rgba(0,0,0,0.2); background: rgba(15, 23, 42, 0.9); }
+    .cron-segment span { font-size: 12px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; }
+    .cron-segment input:focus + span { color: var(--brand-primary); }
+
+    /* Helper Box */
+    .helper-box {
+      background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border-light);
+      border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px;
+      min-height: 120px; transition: 0.3s; margin-bottom: 24px;
+    }
+    .hb-title { font-size: 13px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 6px; }
+    .hb-title i { color: var(--brand-primary); }
+    .hb-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+    .hb-examples { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 12px; margin-top: 4px; }
+    .hb-examples code { font-family: 'Fira Code', monospace; color: var(--brand-accent); background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 4px; }
+    .hb-examples span { color: var(--text-tertiary); }
+
+    /* Copy String Box */
+    .copy-string-box {
+      display: flex; align-items: stretch; background: rgba(0,0,0,0.2); border: 1px solid var(--border-strong);
+      border-radius: 12px; overflow: hidden; margin-top: auto;
+    }
+    .copy-string-box input {
+      flex: 1; background: transparent; border: none; padding: 12px 16px; color: white;
+      font-family: 'Fira Code', monospace; font-size: 16px; letter-spacing: 2px;
+    }
+    .btn-copy {
+      background: rgba(255,255,255,0.05); border: none; border-left: 1px solid var(--border-strong);
+      color: var(--text-primary); padding: 0 20px; font-weight: 600; font-size: 14px;
+      transition: 0.3s; display: flex; align-items: center; gap: 6px;
+    }
+    .btn-copy:hover { background: var(--brand-primary); color: white; border-color: var(--brand-primary); }
+
+    /* =========================================
+       Right Panel: Output & Insights
+       ========================================= */
+    .output-container { display: flex; flex-direction: column; gap: 20px; height: 100%; }
+    
+    /* Translation Banner */
+    .hero-metric {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.9));
+      border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 20px; padding: 32px 24px; color: white;
+      display: flex; flex-direction: column; position: relative; overflow: hidden;
+      box-shadow: 0 10px 40px -10px rgba(0,0,0,0.5);
+    }
+    .hero-metric::after {
+      content: ""; position: absolute; right: -50px; top: -50px; width: 250px; height: 250px;
+      border-radius: 50%; background: radial-gradient(circle, rgba(6, 182, 212, 0.15), transparent 70%); pointer-events: none;
+    }
+    .hm-title { font-size: 13px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 8px; margin-bottom: 16px; z-index: 1; }
+    .hm-title i { color: var(--brand-primary); font-size: 18px;}
+    .hm-value { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.4; color: #fff; z-index: 1; word-break: break-word;}
+    .hm-error { color: var(--brand-danger); font-size: 18px; }
+
+    /* Timeline (Next 5 Executions) */
+    .timeline-container {
+      background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-light);
+      border-radius: 16px; padding: 24px; flex: 1; display: flex; flex-direction: column;
+    }
+    .tl-header { font-size: 13px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+    
+    .timeline { display: flex; flex-direction: column; gap: 0; position: relative; }
+    .timeline::before {
+      content: ''; position: absolute; left: 15px; top: 10px; bottom: 10px; width: 2px;
+      background: rgba(255,255,255,0.05); z-index: 0;
+    }
+    
+    .tl-item { display: flex; align-items: center; gap: 20px; position: relative; z-index: 1; padding: 12px 0; }
+    .tl-dot {
+      width: 32px; height: 32px; border-radius: 50%; background: #0f172a; border: 2px solid var(--border-strong);
+      display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
+      color: var(--text-tertiary); font-family: 'Fira Code', monospace; transition: 0.3s;
+    }
+    .tl-item:first-child .tl-dot { border-color: var(--brand-primary); color: var(--brand-accent); background: rgba(6, 182, 212, 0.1); box-shadow: 0 0 15px rgba(6, 182, 212, 0.3); }
+    
+    .tl-content { display: flex; flex-direction: column; }
+    .tl-date { font-size: 16px; font-weight: 700; color: var(--text-primary); letter-spacing: 0.02em; }
+    .tl-item:first-child .tl-date { color: var(--brand-accent); }
+    .tl-time { font-size: 13px; color: var(--text-tertiary); font-family: 'Fira Code', monospace; margin-top: 2px; }
+
+    /* =========================================
+       Animations & Shared
+       ========================================= */
+    .reveal { opacity: 0; transform: translateY(30px); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+    .reveal.in { opacity: 1; transform: none; }
+    
+    .toast {
+      position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #1e293b; border: 1px solid var(--border-strong); color: white; padding: 12px 24px;
+      border-radius: 99px; font-weight: 600; font-size: 14px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5); opacity: 0; pointer-events: none;
+      transition: all 0.4s var(--ease-spring); z-index: 100; display: flex; align-items: center; gap: 10px;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .footer { padding: 40px 0; text-align: center; color: var(--text-tertiary); font-size: 14px; border-top: 1px solid var(--border-light); }
+
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+      .hero h2 { font-size: 36px; }
+      .preset-grid { grid-template-columns: 1fr; }
+      .cron-segment input { font-size: 20px; padding: 12px 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="modern-loader">
+    <div class="loader-brand">
+      <div class="loader-icon"><i class="ph-bold ph-clock-clockwise"></i></div>
+      <div class="loader-text"><strong>ToolSuite</strong><span>Studio</span></div>
+      <div class="loader-progress-track"><div class="loader-progress-bar" id="loaderProgress"></div></div>
+    </div>
+  </div>
+
+  <div class="aurora-bg"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <div class="logo"><i class="ph-bold ph-toolbox"></i></div>
+        <div class="brand-text"><h1>ToolSuite</h1><span>Studio</span></div>
+      </a>
+      <nav class="toplinks"><a href="index.html"><i class="ph-bold ph-arrow-left"></i> 返回總覽</a></nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    
+    <section class="hero reveal">
+      <span class="eyebrow"><i class="ph-fill ph-server"></i> 後端與 DevOps 必備神器</span>
+      <h2><span class="text-gradient">排程語法，一秒變白話文。</span></h2>
+      <p>告別猜測與語法錯誤。視覺化輸入 Cron 表達式，系統將即時為您翻譯成易讀的繁體中文，並精準預測未來 5 次的伺服器執行時間。</p>
+    </section>
+    
+    <section class="workspace reveal" style="animation-delay: 0.1s;">
+      
+      <aside class="panel">
+        <div class="panel-header">
+          <div>
+            <h3><i class="ph-duotone ph-sliders-horizontal"></i> 構建 Cron 規則</h3>
+            <p>點擊下方區塊設定，或使用預設情境。</p>
+          </div>
+        </div>
+        
+        <div class="preset-grid">
+          <button class="btn-preset" data-cron="*/5 * * * *">
+            每 5 分鐘執行
+            <span class="cron-exp">*/5 * * * *</span>
+          </button>
+          <button class="btn-preset" data-cron="0 0 * * *">
+            每天半夜 12 點
+            <span class="cron-exp">0 0 * * *</span>
+          </button>
+          <button class="btn-preset" data-cron="0 8 * * 1">
+            每週一早上 8 點
+            <span class="cron-exp">0 8 * * 1</span>
+          </button>
+          <button class="btn-preset" data-cron="0 0 1 * *">
+            每月一日半夜
+            <span class="cron-exp">0 0 1 * *</span>
+          </button>
+        </div>
+
+        <span class="field-label">Cron Expression</span>
+        <div class="cron-segments">
+          <div class="cron-segment">
+            <input type="text" id="segMin" value="*" maxlength="10" data-idx="0" />
+            <span>分 (Min)</span>
+          </div>
+          <div class="cron-segment">
+            <input type="text" id="segHr" value="*" maxlength="10" data-idx="1" />
+            <span>時 (Hr)</span>
+          </div>
+          <div class="cron-segment">
+            <input type="text" id="segDom" value="*" maxlength="10" data-idx="2" />
+            <span>日 (Day)</span>
+          </div>
+          <div class="cron-segment">
+            <input type="text" id="segMon" value="*" maxlength="10" data-idx="3" />
+            <span>月 (Mon)</span>
+          </div>
+          <div class="cron-segment">
+            <input type="text" id="segDow" value="*" maxlength="10" data-idx="4" />
+            <span>週 (Week)</span>
+          </div>
+        </div>
+
+        <div class="helper-box" id="helperBox">
+          <div class="hb-title"><i class="ph-fill ph-info"></i> <span>語法提示</span></div>
+          <div class="hb-desc" id="helperDesc">請點擊上方輸入框以查看該欄位的語法說明。</div>
+          <div class="hb-examples" id="helperExamples"></div>
+        </div>
+
+        <div class="copy-string-box">
+          <input type="text" id="fullCronInput" value="* * * * *" readonly />
+          <button class="btn-copy" id="copyBtn"><i class="ph-bold ph-copy"></i> 複製</button>
+        </div>
+
+      </aside>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h3><i class="ph-duotone ph-translate"></i> 解析與預覽</h3>
+            <p>白話文翻譯與未來執行時間。</p>
+          </div>
+        </div>
+        
+        <div class="output-container">
+          
+          <div class="hero-metric">
+            <div class="hm-title"><i class="ph-fill ph-text-aa"></i> 白話文翻譯 (Human Readable)</div>
+            <div class="hm-value" id="humanText">每分鐘</div>
+          </div>
+
+          <div class="timeline-container">
+            <div class="tl-header"><i class="ph-fill ph-calendar-check"></i> 未來 5 次執行時間預測</div>
+            <div class="timeline" id="timelineList">
+              </div>
+          </div>
+
+        </div>
+      </section>
+
+    </section>
+
+    <footer class="footer">
+      <p>&copy; 2026 ToolSuite Studio. Crafted with precision & code.</p>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast">
+    <i class="ph-fill ph-check-circle" style="color: var(--brand-accent); font-size: 20px;"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    // === 1. 載入動畫 ===
+    window.addEventListener('DOMContentLoaded', () => {
+      const progressBar = document.getElementById('loaderProgress');
+      const loader = document.getElementById('modern-loader');
+      setTimeout(() => progressBar.style.transform = 'scaleX(1)', 50);
+      setTimeout(() => {
+        loader.classList.add('revealed');
+        initPageLogic(); 
+      }, 950);
+    });
+
+    function initPageLogic() {
+      // Spotlight Effect
+      document.querySelectorAll('.panel').forEach(panel => {
+        panel.addEventListener('mousemove', e => {
+          const rect = panel.getBoundingClientRect();
+          panel.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+          panel.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+        });
+      });
+
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) { entry.target.classList.add('in'); observer.unobserve(entry.target); }
+        });
+      }, { threshold: 0.1 });
+      document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+      updateAll(); // Initial Run
+    }
+
+    // === 2. UI 狀態與 Helper 資料 ===
+    const els = {
+      inputs: [
+        document.getElementById('segMin'),
+        document.getElementById('segHr'),
+        document.getElementById('segDom'),
+        document.getElementById('segMon'),
+        document.getElementById('segDow')
+      ],
+      fullInput: document.getElementById('fullCronInput'),
+      humanText: document.getElementById('humanText'),
+      timelineList: document.getElementById('timelineList'),
+      helperBox: document.getElementById('helperBox'),
+      helperDesc: document.getElementById('helperDesc'),
+      helperExamples: document.getElementById('helperExamples')
+    };
+
+    const helpers = [
+      { name: "分鐘 (Minutes)", desc: "允許數值：0 到 59。可以使用特殊符號來指定週期。", ex: "<code>*</code> <span>每分鐘</span> <code>*/5</code> <span>每 5 分鐘</span> <code>0,30</code> <span>每小時的 0分和 30分</span>" },
+      { name: "小時 (Hours)", desc: "允許數值：0 到 23。0 代表午夜 12 點。", ex: "<code>*</code> <span>每小時</span> <code>9-17</code> <span>早上 9 點到下午 5 點</span> <code>0</code> <span>半夜 12 點</span>" },
+      { name: "日期 (Day of Month)", desc: "允許數值：1 到 31。請注意大小月的天數限制。", ex: "<code>*</code> <span>每天</span> <code>1,15</code> <span>每月的 1 號和 15 號</span>" },
+      { name: "月份 (Months)", desc: "允許數值：1 到 12。也可使用英文縮寫 (JAN-DEC)。", ex: "<code>*</code> <span>每個月</span> <code>*/3</code> <span>每季 (每 3 個月)</span> <code>12</code> <span>十二月</span>" },
+      { name: "星期 (Day of Week)", desc: "允許數值：0 到 6 (0 是週日)。也可使用英文縮寫 (SUN-SAT)。", ex: "<code>*</code> <span>每天</span> <code>1-5</code> <span>週一到週五 (工作日)</span> <code>0,6</code> <span>週末</span>" }
+    ];
+
+    // Helper 更新
+    els.inputs.forEach((input, index) => {
+      input.addEventListener('focus', () => {
+        els.helperBox.style.borderColor = 'var(--brand-primary)';
+        els.helperBox.style.boxShadow = '0 0 0 3px rgba(6, 182, 212, 0.15)';
+        document.querySelector('.hb-title span').textContent = helpers[index].name;
+        els.helperDesc.textContent = helpers[index].desc;
+        els.helperExamples.innerHTML = helpers[index].ex;
+      });
+      input.addEventListener('blur', () => {
+        els.helperBox.style.borderColor = 'var(--border-light)';
+        els.helperBox.style.boxShadow = 'none';
+      });
+      input.addEventListener('input', () => {
+        updateAll();
+      });
+    });
+
+    // === 3. Cron 核心邏輯 ===
+    
+    // 獲取目前完整的 Cron 字串
+    function getCronString() {
+      return els.inputs.map(i => i.value.trim() || '*').join(' ');
+    }
+
+    // 更新所有畫面
+    function updateAll() {
+      const cronStr = getCronString();
+      els.fullInput.value = cronStr;
+
+      // 1. 使用 cronstrue 翻譯白話文
+      try {
+        const readable = cronstrue.toString(cronStr, { locale: 'zh_TW', use24HourTimeFormat: true });
+        els.humanText.textContent = readable;
+        els.humanText.className = 'hm-value';
+        
+        // 2. 計算未來 5 次時間
+        const nextDates = getNextDates(cronStr, 5);
+        renderTimeline(nextDates);
+
+      } catch (err) {
+        // Invalid Cron
+        els.humanText.textContent = '無效的 Cron 語法';
+        els.humanText.className = 'hm-value hm-error';
+        els.timelineList.innerHTML = '<div style="color: var(--text-tertiary); padding: 12px 0;">無法計算未來時間，請檢查語法。</div>';
+      }
+    }
+
+    // 快速預設按鈕
+    document.querySelectorAll('.btn-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const parts = btn.dataset.cron.split(' ');
+        els.inputs.forEach((input, i) => input.value = parts[i]);
+        updateAll();
+      });
+    });
+
+    // === 4. 高效能本地迭代演算引擎 (Next 5 Runs Calculator) ===
+    
+    // 驗證單一欄位是否匹配
+    function matchField(val, expr) {
+      if (expr === '*' || expr === '?') return true;
+      return expr.split(',').some(p => {
+        if (p.includes('/')) {
+          let [range, step] = p.split('/');
+          step = parseInt(step, 10);
+          let start = 0, end = Infinity;
+          if (range !== '*') {
+            if (range.includes('-')) {
+              [start, end] = range.split('-').map(Number);
+            } else {
+              start = parseInt(range, 10); // 例如 5/2，代表從 5 開始每 2 步
+            }
+          }
+          return val >= start && val <= end && (val - start) % step === 0;
+        }
+        if (p.includes('-')) {
+          let [start, end] = p.split('-').map(Number);
+          return val >= start && val <= end;
+        }
+        return val === parseInt(p, 10);
+      });
+    }
+
+    // 核心迭代器
+    function getNextDates(cronStr, count) {
+      const parts = cronStr.split(/\s+/);
+      if (parts.length !== 5) throw new Error("Invalid format");
+
+      let results = [];
+      let d = new Date();
+      d.setSeconds(0, 0);
+      d.setMinutes(d.getMinutes() + 1); // 從下一分鐘開始算
+
+      // 最多推算 5 年 (防死迴圈)，每次遞增一分鐘
+      const MAX_ITERS = 5 * 365 * 24 * 60; 
+      
+      for (let i = 0; i < MAX_ITERS; i++) {
+        const min = d.getMinutes();
+        const hr = d.getHours();
+        const dom = d.getDate();
+        const mon = d.getMonth() + 1; // JS 月份是 0-11
+        let dow = d.getDay(); // JS 星期 0-6 (0是週日)
+        
+        // 處理 cron 常見 7 代表週日的寫法
+        if (parts[4].includes('7')) dow = dow === 0 ? 7 : dow;
+
+        const mMin = matchField(min, parts[0]);
+        const mHr = matchField(hr, parts[1]);
+        const mMon = matchField(mon, parts[3]);
+
+        // Cron 的 DOM 與 DOW 邏輯：
+        // 如果兩個都有被限制（不是 *），則是「聯集 (OR)」的關係。
+        let mDomDow = false;
+        const domRestricted = parts[2] !== '*' && parts[2] !== '?';
+        const dowRestricted = parts[4] !== '*' && parts[4] !== '?';
+
+        if (domRestricted && dowRestricted) {
+          mDomDow = matchField(dom, parts[2]) || matchField(dow, parts[4]);
+        } else if (domRestricted) {
+          mDomDow = matchField(dom, parts[2]);
+        } else if (dowRestricted) {
+          mDomDow = matchField(dow, parts[4]);
+        } else {
+          mDomDow = true;
+        }
+
+        if (mMin && mHr && mMon && mDomDow) {
+          results.push(new Date(d));
+          if (results.length >= count) break;
+        }
+        
+        // 推進 1 分鐘
+        d.setMinutes(d.getMinutes() + 1);
+      }
+
+      if (results.length === 0) throw new Error("Unreachable date");
+      return results;
+    }
+
+    // === 5. 渲染 Timeline ===
+    function renderTimeline(dates) {
+      const daysStr = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+      
+      const html = dates.map((d, index) => {
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const week = daysStr[d.getDay()];
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mins = String(d.getMinutes()).padStart(2, '0');
+        
+        const dateStr = `${yyyy} / ${mm} / ${dd} (${week})`;
+        const timeStr = `${hh}:${mins}:00`;
+
+        return `
+          <div class="tl-item">
+            <div class="tl-dot">${index + 1}</div>
+            <div class="tl-content">
+              <div class="tl-date">${dateStr}</div>
+              <div class="tl-time">${timeStr}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      els.timelineList.innerHTML = html;
+    }
+
+    // === 複製與 Toast ===
+    document.getElementById('copyBtn').addEventListener('click', () => {
+      navigator.clipboard.writeText(els.fullInput.value)
+        .then(() => showToast('已複製 Cron 語法'))
+        .catch(() => showToast('複製失敗', true));
+    });
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      if(!toast) return;
+      msgEl.textContent = message;
+      
+      const icon = toast.querySelector('i');
+      if (isError) {
+        toast.style.borderColor = 'var(--brand-danger)';
+        icon.className = 'ph-fill ph-warning-circle';
+        icon.style.color = 'var(--brand-danger)';
+      } else {
+        toast.style.borderColor = 'var(--border-strong)';
+        icon.className = 'ph-fill ph-check-circle';
+        icon.style.color = 'var(--brand-accent)';
+      }
+
+      toast.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+  </script>
+</body>
+</html>

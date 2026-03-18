@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>文字處理工作台 ｜ ToolSuite Studio</title>
   
+  <meta name="description" content="一站式完成字數統計、全半形轉換、多餘空白濾除與段落淨化，文案工作者的最佳輔助。">
+  
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -13,270 +15,323 @@
 
   <style>
     /* =========================================
-       Design System & Variables
+       Design Tokens & Variables (Dark Theme)
        ========================================= */
     :root {
-      --bg-base: #f8fafc;
-      --bg-surface: rgba(255, 255, 255, 0.75);
-      --bg-surface-solid: #ffffff;
+      --bg-base: #0f172a; 
+      --bg-surface: rgba(30, 41, 59, 0.7);
+      --bg-surface-hover: rgba(51, 65, 85, 0.8);
       
-      --text-primary: #0f172a;
-      --text-secondary: #64748b;
-      --text-tertiary: #94a3b8;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-tertiary: #64748b;
       
-      --border-light: rgba(226, 232, 240, 0.8);
-      --border-strong: rgba(203, 213, 225, 0.9);
+      --brand-primary: #0ea5e9;   /* Sky */
+      --brand-secondary: #3b82f6; /* Blue */
+      --brand-accent: #6366f1;    /* Indigo */
+      --brand-success: #10b981;   /* Emerald */
       
-      --brand-primary: #4f46e5;     /* Indigo */
-      --brand-secondary: #7c3aed;   /* Violet */
-      --brand-accent: #0ea5e9;      /* Sky */
-      --brand-surface: #eef2ff;
+      --border-light: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(255, 255, 255, 0.2);
       
-      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
-      --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
-      --shadow-card: 0 20px 40px -8px rgba(79, 70, 229, 0.08), 0 10px 15px -3px rgba(0, 0, 0, 0.03);
+      --shadow-glow: 0 0 40px -10px rgba(14, 165, 233, 0.4);
+      --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
       
-      --radius-sm: 8px;
-      --radius-md: 16px;
-      --radius-lg: 24px;
-      --radius-xl: 32px;
-      --radius-pill: 9999px;
-      
-      --transition-spring: 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-      --transition-fast: 0.2s ease;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-out: cubic-bezier(0.4, 0, 0.2, 1);
+      --ease-cinematic: cubic-bezier(0.85, 0, 0.15, 1);
       
       --max-width: 1200px;
     }
 
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     
     body {
-      margin: 0;
-      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif;
       color: var(--text-primary);
       background-color: var(--bg-base);
       min-height: 100vh;
       line-height: 1.6;
       overflow-x: hidden;
-      background-image: 
-        radial-gradient(circle at 15% 0%, rgba(79, 70, 229, 0.06) 0%, transparent 40%),
-        radial-gradient(circle at 85% 30%, rgba(14, 165, 233, 0.06) 0%, transparent 40%),
-        radial-gradient(circle at 50% 100%, rgba(124, 58, 237, 0.04) 0%, transparent 50%);
-      background-attachment: fixed;
+      position: relative;
     }
 
-    body::before {
-      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
-      background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
-      background-size: 32px 32px; opacity: 0.4;
-      mask-image: linear-gradient(180deg, black 0%, transparent 80%);
-      -webkit-mask-image: linear-gradient(180deg, black 0%, transparent 80%);
+    .aurora-bg {
+      position: fixed; inset: 0; z-index: -1; overflow: hidden;
+      background: var(--bg-base);
+    }
+    .aurora-bg::before, .aurora-bg::after {
+      content: ''; position: absolute; width: 60vw; height: 60vw;
+      border-radius: 50%; filter: blur(120px); opacity: 0.12;
+      animation: float 20s infinite alternate ease-in-out;
+      will-change: transform;
+    }
+    .aurora-bg::before { background: var(--brand-primary); top: -20%; left: -10%; }
+    .aurora-bg::after { background: var(--brand-accent); bottom: -20%; right: -10%; animation-delay: -10s; }
+
+    @keyframes float {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(3%, 5%) scale(1.05); }
     }
 
     a { text-decoration: none; color: inherit; }
     button, input, textarea { font: inherit; outline: none; border: none; }
     button { cursor: pointer; }
     
-    .wrap { width: min(calc(100% - 40px), var(--max-width)); margin: 0 auto; position: relative; }
+    .wrap { width: min(calc(100% - 48px), var(--max-width)); margin: 0 auto; position: relative; }
 
     /* =========================================
-       Navbar (Glassmorphism)
+       🔥 載入動畫 (Modern Wipe Reveal)
+       ========================================= */
+    #modern-loader {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: #090e1a; z-index: 9999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: transform 0.8s var(--ease-cinematic); will-change: transform;
+    }
+    #modern-loader.revealed { transform: translateY(-100vh); pointer-events: none; }
+    .loader-brand { display: flex; flex-direction: column; align-items: center; gap: 20px; transition: opacity 0.4s ease, transform 0.4s var(--ease-cinematic); }
+    #modern-loader.revealed .loader-brand { opacity: 0; transform: scale(0.9) translateY(20px); }
+    
+    .loader-icon {
+      width: 64px; height: 64px; border-radius: 16px;
+      background: linear-gradient(135deg, var(--brand-primary), var(--brand-accent));
+      color: white; display: grid; place-items: center; font-size: 32px;
+      box-shadow: 0 10px 30px rgba(14, 165, 233, 0.4);
+      animation: iconPop 0.6s var(--ease-spring) forwards;
+    }
+
+    .loader-text {
+      display: flex; align-items: baseline; gap: 8px; opacity: 0; transform: translateY(10px);
+      animation: textReveal 0.6s var(--ease-spring) 0.15s forwards;
+    }
+    .loader-text strong {
+      font-size: 24px; font-weight: 800; letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff 40%, var(--text-secondary));
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .loader-text span {
+      font-size: 13px; font-weight: 700; color: var(--brand-primary); text-transform: uppercase; letter-spacing: 0.1em;
+      animation: trackingExpand 1s var(--ease-out) 0.15s forwards;
+    }
+
+    .loader-progress-track { width: 160px; height: 2px; background: rgba(255, 255, 255, 0.1); border-radius: 2px; overflow: hidden; position: relative; margin-top: 8px; }
+    .loader-progress-bar {
+      position: absolute; top: 0; left: 0; height: 100%; width: 100%; background: var(--brand-primary);
+      transform-origin: left; transform: scaleX(0); transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); will-change: transform;
+    }
+
+    @keyframes iconPop { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes textReveal { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
+    @keyframes trackingExpand { 0% { letter-spacing: 0em; } 100% { letter-spacing: 0.15em; } }
+
+    /* =========================================
+       Navbar 
        ========================================= */
     .topbar {
-      position: sticky; top: 16px; z-index: 50; margin: 16px auto 0;
-      width: min(calc(100% - 32px), var(--max-width));
-      background: rgba(255, 255, 255, 0.65);
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      border: 1px solid var(--border-light);
-      border-radius: var(--radius-pill);
-      box-shadow: var(--shadow-sm);
-      transition: box-shadow var(--transition-fast);
+      position: sticky; top: 24px; z-index: 100; margin: 24px auto 0;
+      width: min(calc(100% - 48px), var(--max-width));
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%);
+      border: 1px solid var(--border-light); border-radius: 24px;
+      transition: box-shadow 0.3s var(--ease-out);
     }
-    .topbar:hover { box-shadow: var(--shadow-md); }
-    .topbar-inner { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 8px 12px; }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo {
-      width: 40px; height: 40px; border-radius: 50%;
-      background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
-      color: white; display: grid; place-items: center; font-size: 20px; font-weight: 800;
-      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
-    }
-    .brand-text { display: flex; flex-direction: column; justify-content: center; }
-    .brand h1, .brand strong { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); }
-    .brand span { font-size: 11px; color: var(--text-secondary); font-weight: 500; letter-spacing: 0.02em; }
+    .topbar:hover { box-shadow: var(--shadow-glow); border-color: var(--border-strong); }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; }
     
-    .toplinks { display: flex; gap: 4px; }
-    .toplinks a {
-      padding: 8px 16px; border-radius: var(--radius-pill);
-      font-size: 14px; font-weight: 600; color: var(--text-secondary);
-      transition: var(--transition-fast);
-    }
-    .toplinks a:hover { background: var(--bg-surface-solid); color: var(--brand-primary); box-shadow: var(--shadow-sm); }
+    .brand { display: flex; align-items: center; gap: 12px; transition: opacity 0.2s; }
+    .brand:hover { opacity: 0.8; }
+    .logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--brand-primary), var(--brand-accent)); color: white; display: grid; place-items: center; font-size: 20px; box-shadow: 0 4px 12px rgba(14, 165, 233, 0.4); }
+    .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.02em; color: var(--text-primary); }
+    .brand span { font-size: 11px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .toplinks { display: flex; gap: 8px; }
+    .toplinks a { padding: 8px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--text-secondary); transition: all 0.2s var(--ease-out); display: flex; align-items: center; gap: 6px; }
+    .toplinks a:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.05); }
 
     /* =========================================
        Hero Section
        ========================================= */
     .hero { padding: 60px 0 40px; text-align: center; }
     .eyebrow {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: var(--radius-pill);
-      background: var(--brand-surface); color: var(--brand-primary);
-      font-size: 13px; font-weight: 700; letter-spacing: 0.04em; border: 1px solid rgba(79, 70, 229, 0.1);
-      margin-bottom: 24px; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.05);
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 99px;
+      background: rgba(14, 165, 233, 0.1); color: var(--brand-primary);
+      font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+      border: 1px solid rgba(14, 165, 233, 0.2); margin-bottom: 24px;
+      box-shadow: 0 0 20px rgba(14, 165, 233, 0.15);
     }
-    .hero h2 {
-      margin: 0 auto; font-size: clamp(32px, 5vw, 56px); font-weight: 900; line-height: 1.1; letter-spacing: -0.04em;
-      max-width: 800px; text-wrap: balance;
-    }
-    .text-gradient {
-      background: linear-gradient(135deg, var(--text-primary) 30%, var(--brand-primary) 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-    }
-    .hero p {
-      margin: 20px auto 0; max-width: 650px; color: var(--text-secondary); font-size: 16px; line-height: 1.7; text-wrap: balance;
-    }
+    .hero h2 { margin: 0 auto; font-size: clamp(32px, 5vw, 56px); font-weight: 900; line-height: 1.1; letter-spacing: -0.03em; max-width: 800px; }
+    .text-gradient { background: linear-gradient(to right, #fff 30%, var(--text-secondary) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { margin: 20px auto 0; max-width: 650px; color: var(--text-secondary); font-size: 16px; line-height: 1.7; text-wrap: balance; }
 
     /* =========================================
-       Workspace Grid
+       Workspace Grid & Panels
        ========================================= */
-    .workspace {
-      display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; padding-bottom: 80px;
-    }
+    .workspace { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; padding-bottom: 80px; }
+    
     .panel {
-      background: var(--bg-surface-solid); border: 1px solid var(--border-light);
-      border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-md);
+      background: var(--bg-surface); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-light); border-radius: 24px; padding: 32px;
       display: flex; flex-direction: column; position: relative; overflow: hidden;
+      box-shadow: var(--shadow-card); transition: border-color 0.3s var(--ease-out);
+      --mouse-x: 50%; --mouse-y: 50%;
     }
+    .panel::before {
+      content: ""; position: absolute; inset: 0; z-index: 0;
+      background: radial-gradient(800px circle at var(--mouse-x) var(--mouse-y), rgba(255, 255, 255, 0.04), transparent 40%);
+      opacity: 0; transition: opacity 0.5s; pointer-events: none;
+    }
+    .panel:hover::before { opacity: 1; }
+    .panel > * { position: relative; z-index: 1; }
+
     .panel-header { margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; }
-    .panel-header h3 { margin: 0 0 8px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
-    .panel-header h3 i { color: var(--brand-primary); }
-    .panel-header p { margin: 0; color: var(--text-secondary); font-size: 14px; }
+    .panel-header h3 { margin: 0 0 8px; font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 10px; color: var(--text-primary); }
+    .panel-header h3 i { color: var(--brand-primary); font-size: 26px; }
+    .panel-header p { margin: 0; color: var(--text-tertiary); font-size: 14px; }
 
     /* =========================================
        Editor Area (Left Panel)
        ========================================= */
     .editor-wrapper {
       flex: 1; display: flex; flex-direction: column; min-height: 400px;
-      background: var(--bg-base); border: 1px solid var(--border-light);
-      border-radius: var(--radius-lg); transition: var(--transition-fast);
-      margin-bottom: 20px; overflow: hidden;
+      background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border-strong);
+      border-radius: 16px; transition: all 0.3s var(--ease-out);
+      margin-bottom: 20px; overflow: hidden; position: relative;
     }
     .editor-wrapper:focus-within {
-      border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); background: var(--bg-surface-solid);
+      border-color: var(--brand-primary); box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.15); background: rgba(30, 41, 59, 0.9);
     }
     
     textarea {
       flex: 1; width: 100%; background: transparent; padding: 24px;
-      font-size: 16px; color: var(--text-primary); font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      font-size: 15px; color: var(--text-primary); font-family: 'Inter', 'Noto Sans TC', sans-serif;
       resize: none; line-height: 1.8;
     }
     textarea::placeholder { color: var(--text-tertiary); font-weight: 400; }
 
-    /* Action Buttons */
-    .action-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px;
-    }
+    /* Toolbars (Grouped Actions) */
+    .tool-group-label { font-size: 12px; font-weight: 700; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px; }
+    
+    .action-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .action-grid:last-child { margin-bottom: 0; }
+    
     .btn-tool {
       display: flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 12px; border-radius: var(--radius-md); font-size: 13px; font-weight: 600;
-      background: var(--bg-base); border: 1px solid var(--border-light);
-      color: var(--text-secondary); transition: var(--transition-spring);
+      padding: 10px 12px; border-radius: 12px; font-size: 13px; font-weight: 600;
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border-light);
+      color: var(--text-secondary); transition: all 0.3s var(--ease-spring);
     }
     .btn-tool:hover {
-      background: var(--brand-surface); color: var(--brand-primary);
-      border-color: rgba(79, 70, 229, 0.2); transform: translateY(-2px);
+      background: rgba(14, 165, 233, 0.15); color: var(--brand-primary);
+      border-color: rgba(14, 165, 233, 0.4); transform: translateY(-2px);
     }
     .btn-tool i { font-size: 18px; }
+    .btn-tool.danger:hover { background: rgba(239, 68, 68, 0.15); color: #ef4444; border-color: rgba(239, 68, 68, 0.4); }
 
     /* =========================================
-       Insights Dashboard (Right Panel)
+       Advanced Tools & Dashboard (Right Panel)
        ========================================= */
     .dashboard-container { display: flex; flex-direction: column; gap: 20px; height: 100%; }
     
     /* Hero Metric (Reading Time) */
     .hero-metric {
-      background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
-      border-radius: var(--radius-lg); padding: 24px; color: white;
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.9));
+      border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 20px; padding: 24px; color: white;
       display: flex; flex-direction: column; position: relative; overflow: hidden;
-      box-shadow: var(--shadow-card);
+      box-shadow: 0 10px 40px -10px rgba(0,0,0,0.5);
     }
     .hero-metric::after {
-      content: ""; position: absolute; right: -20px; top: -20px; width: 120px; height: 120px;
-      border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0.15), transparent 70%); pointer-events: none;
+      content: ""; position: absolute; right: -30px; top: -30px; width: 150px; height: 150px;
+      border-radius: 50%; background: radial-gradient(circle, rgba(14, 165, 233, 0.15), transparent 70%); pointer-events: none;
     }
-    .hm-title { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.8); display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
-    .hm-value { font-size: 36px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
-    .hm-value span { font-size: 16px; font-weight: 600; color: rgba(255,255,255,0.8); margin-left: 4px; }
+    .hm-title { font-size: 13px; font-weight: 600; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .hm-value { font-size: clamp(32px, 3vw, 40px); font-weight: 900; letter-spacing: -0.02em; line-height: 1.1; color: #fff; }
+    .hm-value span { font-size: 15px; font-weight: 600; color: var(--text-tertiary); margin-left: 4px; }
 
     /* Metrics Grid */
     .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .metric-card {
-      background: var(--bg-base); border: 1px solid var(--border-light);
-      border-radius: var(--radius-md); padding: 16px;
-      display: flex; flex-direction: column; transition: var(--transition-fast);
+      background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-light);
+      border-radius: 16px; padding: 16px; display: flex; flex-direction: column; transition: all 0.3s var(--ease-out);
     }
-    .metric-card:hover { border-color: var(--border-strong); background: var(--bg-surface-solid); }
-    .mc-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-    .mc-title { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
-    .mc-icon { color: var(--brand-accent); font-size: 18px; }
+    .metric-card:hover { border-color: var(--border-strong); background: rgba(30, 41, 59, 0.6); transform: translateY(-2px); }
+    .mc-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .mc-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+    .mc-icon { padding: 4px; border-radius: 6px; background: rgba(255,255,255,0.05); color: var(--text-tertiary); font-size: 16px; }
     .mc-value { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 
-    /* Reading Preview / Action Box */
-    .action-box {
-      margin-top: auto; padding: 20px; border-radius: var(--radius-lg);
-      background: var(--bg-surface-solid); border: 1px solid var(--border-strong);
-      display: flex; flex-direction: column; gap: 12px;
+    /* Advanced Form Area (Find/Replace) */
+    .adv-tools {
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border-light);
+      border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 16px;
     }
-    .action-box p { margin: 0; font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
-    
-    .btn-copy {
-      padding: 12px 20px; border-radius: var(--radius-md); font-size: 14px; font-weight: 700;
-      background: var(--text-primary); color: white; display: flex; align-items: center; justify-content: center; gap: 8px;
-      transition: var(--transition-spring); width: 100%;
+    .input-row { display: flex; gap: 8px; }
+    .input-row input {
+      flex: 1; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-strong);
+      border-radius: 10px; padding: 8px 12px; color: var(--text-primary); font-size: 13px; transition: 0.3s;
     }
-    .btn-copy:hover { background: #000; box-shadow: var(--shadow-md); transform: translateY(-2px); }
+    .input-row input:focus { border-color: var(--brand-primary); box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.2); }
+    .btn-sm {
+      background: rgba(255,255,255,0.1); border: none; color: white; border-radius: 10px;
+      padding: 0 16px; font-size: 13px; font-weight: 600; transition: 0.3s; display: grid; place-items: center;
+    }
+    .btn-sm:hover { background: var(--brand-primary); transform: translateY(-1px); }
+
+    /* Main Action Button */
+    .action-box { margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
+    .btn-copy-main {
+      padding: 14px 20px; border-radius: 16px; font-size: 15px; font-weight: 700;
+      background: var(--brand-primary); color: white; display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: all 0.3s var(--ease-spring); width: 100%; border: none; box-shadow: 0 4px 15px rgba(14, 165, 233, 0.3);
+    }
+    .btn-copy-main:hover { background: var(--brand-secondary); box-shadow: 0 8px 25px rgba(14, 165, 233, 0.4); transform: translateY(-2px); }
+    .btn-copy-main:active { transform: translateY(0); }
 
     /* =========================================
        Animations & Shared
        ========================================= */
-    .reveal { opacity: 0; transform: translateY(20px); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
-    .reveal.in { opacity: 1; transform: none; }
+    .reveal { opacity: 0; transform: translateY(30px); }
+    .reveal.in { animation: revealUp 0.8s var(--ease-spring) forwards; }
+    @keyframes revealUp { to { opacity: 1; transform: translateY(0); } }
     
     .toast {
-      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
-      background: var(--text-primary); color: white; padding: 12px 24px;
-      border-radius: var(--radius-pill); font-weight: 500; font-size: 14px;
-      box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none;
-      transition: all var(--transition-spring); z-index: 100; display: flex; align-items: center; gap: 8px;
+      position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #1e293b; border: 1px solid var(--border-strong); color: white; padding: 12px 24px;
+      border-radius: 99px; font-weight: 600; font-size: 14px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5); opacity: 0; pointer-events: none;
+      transition: all 0.4s var(--ease-spring); z-index: 100; display: flex; align-items: center; gap: 10px;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    .footer { padding: 40px 0; text-align: center; color: var(--text-tertiary); font-size: 14px; font-weight: 500; }
+    .footer { padding: 40px 0; text-align: center; color: var(--text-tertiary); font-size: 14px; border-top: 1px solid var(--border-light); }
 
-    /* RWD */
     @media (max-width: 900px) {
       .workspace { grid-template-columns: 1fr; }
-      .hero h2 { font-size: 32px; }
+      .hero h2 { font-size: 36px; }
       .action-grid { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
 <body>
 
+  <div id="modern-loader">
+    <div class="loader-brand">
+      <div class="loader-icon"><i class="ph-bold ph-toolbox"></i></div>
+      <div class="loader-text"><strong>ToolSuite</strong><span>Studio</span></div>
+      <div class="loader-progress-track"><div class="loader-progress-bar" id="loaderProgress"></div></div>
+    </div>
+  </div>
+
+  <div class="aurora-bg"></div>
+
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="index.html">
         <div class="logo"><i class="ph-bold ph-toolbox"></i></div>
-        <div class="brand-text">
-          <strong>ToolSuite Studio</strong>
-          <span>數位工作台</span>
-        </div>
+        <div class="brand-text"><h1>ToolSuite</h1><span>Studio</span></div>
       </a>
-      <nav class="toplinks">
-        <a href="index.html">總覽</a>
-      </nav>
+      <nav class="toplinks"><a href="index.html"><i class="ph-bold ph-arrow-left"></i> 返回總覽</a></nav>
     </div>
   </header>
 
@@ -284,43 +339,42 @@
     
     <section class="hero reveal">
       <span class="eyebrow"><i class="ph-fill ph-text-aa"></i> 內容創作者的排版神器</span>
-      <h2 class="text-gradient">一站完成文本淨化與統計。</h2>
-      <p>專為社群編輯、文案企劃與工程師打造。一鍵去除多餘空白、淨化排版，並提供精確的字數統計與閱讀時間預估，讓你的文本乾淨俐落。</p>
+      <h2><span class="text-gradient">一站完成文本淨化與統計。</span></h2>
+      <p>專為社群小編、開發者與企劃打造。獨家支援精確的中文(CJK)字數與閱讀時間演算法，並提供全半形轉換、HTML 剝除、正則替換等進階淨化工具。</p>
     </section>
     
-    <section class="workspace reveal" style="transition-delay: 0.1s;">
+    <section class="workspace reveal" style="animation-delay: 0.1s;">
       
       <aside class="panel">
         <div class="panel-header">
           <div>
             <h3><i class="ph-duotone ph-keyboard"></i> 編輯與處理區</h3>
-            <p>貼上文稿後，點擊下方工具即可直接套用格式轉換。</p>
+            <p>貼上文稿後，點擊下方工具即時套用格式轉換。</p>
           </div>
-          <button class="btn-tool" id="clearBtn" style="padding: 8px 12px; background: transparent; border: none;">
+          <button class="btn-tool danger" id="clearBtn" style="border: none; padding: 8px 16px;">
             <i class="ph-bold ph-trash"></i> 清空
           </button>
         </div>
         
         <div class="editor-wrapper">
-          <textarea id="textInput" placeholder="在此貼上您的文稿、貼文或待整理的段落..."></textarea>
+          <textarea id="textInput" placeholder="在此貼上您的文稿、HTML 或待整理的超長 Prompt..."></textarea>
         </div>
 
+        <div class="tool-group-label">基礎排版與大小寫</div>
         <div class="action-grid">
-          <button class="btn-tool" id="trimBtn" title="移除文章開頭與結尾的多餘空白">
-            <i class="ph-bold ph-scissors"></i> 去頭尾空白
-          </button>
-          <button class="btn-tool" id="spaceBtn" title="將連續多個空格壓縮為一個">
-            <i class="ph-bold ph-arrows-in-line-horizontal"></i> 壓縮多餘空格
-          </button>
-          <button class="btn-tool" id="lineBtn" title="移除中間的空白行">
-            <i class="ph-bold ph-rows"></i> 移除空白行
-          </button>
-          <button class="btn-tool" id="upperBtn" title="將所有英文字母轉為大寫">
-            <i class="ph-bold ph-text-t"></i> 轉大寫
-          </button>
-          <button class="btn-tool" id="lowerBtn" title="將所有英文字母轉為小寫">
-            <i class="ph-bold ph-text-a-underlines"></i> 轉小寫
-          </button>
+          <button class="btn-tool" id="trimBtn"><i class="ph-bold ph-scissors"></i> 去頭尾空白</button>
+          <button class="btn-tool" id="spaceBtn"><i class="ph-bold ph-arrows-in-line-horizontal"></i> 壓縮連續空格</button>
+          <button class="btn-tool" id="lineBtn"><i class="ph-bold ph-rows"></i> 移除空白行</button>
+          <button class="btn-tool" id="upperBtn"><i class="ph-bold ph-text-t"></i> 英文大寫</button>
+          <button class="btn-tool" id="lowerBtn"><i class="ph-bold ph-text-a-underlines"></i> 英文小寫</button>
+        </div>
+
+        <div class="tool-group-label" style="margin-top: 8px;">進階淨化與轉換 (Pro Tools)</div>
+        <div class="action-grid">
+          <button class="btn-tool" id="halfWidthBtn" title="將全形英數符號轉為半形"><i class="ph-bold ph-textbox"></i> 轉為半形字</button>
+          <button class="btn-tool" id="stripHtmlBtn" title="剝除所有 HTML 標籤留存純文字"><i class="ph-bold ph-code"></i> 移除 HTML</button>
+          <button class="btn-tool" id="extractUrlBtn" title="只保留文本中的所有網址"><i class="ph-bold ph-link"></i> 提取網址</button>
+          <button class="btn-tool" id="removeBreaksBtn" title="移除所有換行符號(適合Prompt)"><i class="ph-bold ph-arrow-line-right"></i> 移除所有換行</button>
         </div>
       </aside>
 
@@ -328,54 +382,52 @@
         <div class="panel-header">
           <div>
             <h3><i class="ph-duotone ph-chart-bar"></i> 文本洞察分析</h3>
-            <p>即時統計您的文稿結構與閱讀指標。</p>
+            <p>即時統計結構並提供進階取代工具。</p>
           </div>
         </div>
         
         <div class="dashboard-container">
           
           <div class="hero-metric">
-            <div class="hm-title"><i class="ph-fill ph-clock"></i> 預估閱讀時間</div>
-            <div class="hm-value" id="readTime">0<span>分鐘</span></div>
+            <div class="hm-title"><i class="ph-bold ph-clock"></i> 預估閱讀時間 (依 CJK 演算法)</div>
+            <div class="hm-value" id="readTime" data-val="0">0<span>分鐘</span></div>
           </div>
 
           <div class="metric-grid">
             <div class="metric-card">
-              <div class="mc-header">
-                <span class="mc-title">總字元數</span>
-                <i class="ph-fill ph-text-columns mc-icon"></i>
-              </div>
-              <div class="mc-value" id="charCount">0</div>
+              <div class="mc-header"><span class="mc-title">總字元 (含空白)</span><i class="ph-fill ph-text-columns mc-icon"></i></div>
+              <div class="mc-value" id="charCount" data-val="0">0</div>
             </div>
-
             <div class="metric-card">
-              <div class="mc-header">
-                <span class="mc-title">單字/詞彙數</span>
-                <i class="ph-fill ph-text-aa mc-icon"></i>
-              </div>
-              <div class="mc-value" id="wordCount">0</div>
+              <div class="mc-header"><span class="mc-title">中文字/英文單字</span><i class="ph-fill ph-text-aa mc-icon" style="color:#10b981;"></i></div>
+              <div class="mc-value" id="wordCount" data-val="0">0</div>
             </div>
-
             <div class="metric-card">
-              <div class="mc-header">
-                <span class="mc-title">總行數</span>
-                <i class="ph-fill ph-list-dashes mc-icon"></i>
-              </div>
-              <div class="mc-value" id="lineCount">0</div>
+              <div class="mc-header"><span class="mc-title">總行數</span><i class="ph-fill ph-list-dashes mc-icon"></i></div>
+              <div class="mc-value" id="lineCount" data-val="0">0</div>
             </div>
-
             <div class="metric-card">
-              <div class="mc-header">
-                <span class="mc-title">有效段落數</span>
-                <i class="ph-fill ph-paragraph mc-icon"></i>
-              </div>
-              <div class="mc-value" id="paragraphCount">0</div>
+              <div class="mc-header"><span class="mc-title">有效段落數</span><i class="ph-fill ph-paragraph mc-icon" style="color:#8b5cf6;"></i></div>
+              <div class="mc-value" id="paragraphCount" data-val="0">0</div>
+            </div>
+          </div>
+
+          <div class="adv-tools">
+            <div class="tool-group-label" style="border: none; padding: 0; margin-bottom: 0;">尋找與取代</div>
+            <div class="input-row">
+              <input type="text" id="findInput" placeholder="尋找字串..." />
+              <input type="text" id="replaceInput" placeholder="取代為..." />
+              <button class="btn-sm" id="execReplaceBtn">執行</button>
+            </div>
+            <div class="tool-group-label" style="border: none; padding: 0; margin-bottom: 0; margin-top: 4px;">批次行處理</div>
+            <div class="input-row">
+              <input type="text" id="prefixInput" placeholder="每行開頭加入 (例如: - )" />
+              <button class="btn-sm" id="execPrefixBtn">加入</button>
             </div>
           </div>
 
           <div class="action-box">
-            <p>處理完成後，您可以一鍵複製結果並貼上至您的發布平台。</p>
-            <button class="btn-copy" id="copyTextBtn">
+            <button class="btn-copy-main" id="copyTextBtn">
               <i class="ph-bold ph-copy"></i> 複製處理後文稿
             </button>
           </div>
@@ -386,127 +438,179 @@
     </section>
 
     <footer class="footer">
-      <p>&copy; 2026 ToolSuite Studio. Crafted with precision.</p>
+      <p>&copy; 2026 ToolSuite Studio. Crafted with precision & code.</p>
     </footer>
   </main>
 
   <div id="toast" class="toast">
-    <i class="ph-fill ph-check-circle" style="color: #34d399; font-size: 18px;"></i>
+    <i class="ph-fill ph-check-circle" style="color: var(--brand-success); font-size: 20px;"></i>
     <span id="toast-msg"></span>
   </div>
 
   <script>
-    // === DOM 元素綁定 ===
+    // === 1. 載入動畫 ===
+    window.addEventListener('DOMContentLoaded', () => {
+      const progressBar = document.getElementById('loaderProgress');
+      const loader = document.getElementById('modern-loader');
+      setTimeout(() => progressBar.style.transform = 'scaleX(1)', 50);
+      setTimeout(() => {
+        loader.classList.add('revealed');
+        initPageLogic(); 
+      }, 950);
+    });
+
+    function initPageLogic() {
+      // Spotlight Effect
+      document.querySelectorAll('.panel').forEach(panel => {
+        panel.addEventListener('mousemove', e => {
+          const rect = panel.getBoundingClientRect();
+          panel.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+          panel.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+        });
+      });
+
+      // Reveal 動畫
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) { entry.target.classList.add('in'); observer.unobserve(entry.target); }
+        });
+      }, { threshold: 0.1 });
+      document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+      analyzeText(); // 初始統計
+    }
+
+    // === 2. 核心邏輯：數字跳動動畫 ===
+    function animateValue(el, targetValue) {
+      const startValue = parseInt(el.getAttribute('data-val')) || 0;
+      if (startValue === targetValue) return;
+
+      let startTime = null;
+      const duration = 500;
+      const easeOut = t => 1 - Math.pow(1 - t, 3); // 簡單的三次方緩出
+
+      const step = (currentTime) => {
+        if (!startTime) startTime = currentTime;
+        const progress = Math.min((currentTime - startTime) / duration, 1);
+        const currentVal = Math.floor(startValue + (targetValue - startValue) * easeOut(progress));
+        
+        // 保留原有的 span (如果是時間的話)
+        const suffix = el.querySelector('span');
+        el.innerHTML = new Intl.NumberFormat('en-US').format(currentVal);
+        if(suffix) el.appendChild(suffix);
+        
+        if (progress < 1) {
+          requestAnimationFrame(step);
+        } else {
+          el.setAttribute('data-val', targetValue);
+        }
+      };
+      requestAnimationFrame(step);
+    }
+
+    // === 3. 核心邏輯：即時統計 (支援中英混排) ===
     const textInput = document.getElementById('textInput');
     
-    // Metrics Elements
-    const charCountEl = document.getElementById('charCount');
-    const wordCountEl = document.getElementById('wordCount');
-    const lineCountEl = document.getElementById('lineCount');
-    const paragraphCountEl = document.getElementById('paragraphCount');
-    const readTimeEl = document.getElementById('readTime');
-    
-    // Buttons
-    const trimBtn = document.getElementById('trimBtn');
-    const spaceBtn = document.getElementById('spaceBtn');
-    const lineBtn = document.getElementById('lineBtn');
-    const upperBtn = document.getElementById('upperBtn');
-    const lowerBtn = document.getElementById('lowerBtn');
-    const clearBtn = document.getElementById('clearBtn');
-    const copyTextBtn = document.getElementById('copyTextBtn');
-
-    // === 核心邏輯：即時統計 ===
     function analyzeText() {
       const text = textInput.value;
       const trimmedText = text.trim();
 
-      // 1. 總字元數 (包含空白)
-      charCountEl.textContent = text.length;
+      // 字元數
+      animateValue(document.getElementById('charCount'), text.length);
 
-      // 2. 單字/詞彙數估算 (以空白分隔的單字，適合英文，中文通常算字元)
-      // 這裡採用基礎的空白分割，若為全中文環境，通常字數會等於字元數
-      wordCountEl.textContent = trimmedText ? trimmedText.split(/\s+/).length : 0;
+      // 中文字/英文單字數 (CJK 優化)
+      // 中文：計算每個漢字。英文：計算連續的字母數字為一個單字。
+      const zhMatches = text.match(/[\u4e00-\u9fa5]/g) || [];
+      const enMatches = text.match(/\b[a-zA-Z0-9]+\b/g) || [];
+      const totalWords = zhMatches.length + enMatches.length;
+      animateValue(document.getElementById('wordCount'), totalWords);
 
-      // 3. 總行數 (包含空白行)
-      lineCountEl.textContent = text ? text.split('\n').length : 0;
+      // 行數 & 段落數
+      const lines = text ? text.split('\n').length : 0;
+      const paragraphs = trimmedText ? text.split(/\n\s*\n/).filter(Boolean).length : 0;
+      animateValue(document.getElementById('lineCount'), lines);
+      animateValue(document.getElementById('paragraphCount'), paragraphs);
 
-      // 4. 區塊段落數 (連續文字塊，排除純空白行)
-      paragraphCountEl.textContent = trimmedText ? text.split(/\n\s*\n/).filter(Boolean).length : 0;
-
-      // 5. 預估閱讀時間 (假設平均閱讀速度為每分鐘 400 字元/字)
-      const wordsPerMinute = 400;
-      const readingTime = Math.ceil(text.length / wordsPerMinute);
-      readTimeEl.innerHTML = `${text.length > 0 ? readingTime : 0}<span>分鐘</span>`;
+      // 閱讀時間估算 (中文 ~400字/分, 英文 ~250詞/分)
+      const zhMins = zhMatches.length / 400;
+      const enMins = enMatches.length / 250;
+      const totalMins = text.length > 0 ? Math.max(1, Math.ceil(zhMins + enMins)) : 0;
+      animateValue(document.getElementById('readTime'), totalMins);
     }
 
-    // === 核心邏輯：文字變異處理 ===
+    textInput.addEventListener('input', analyzeText);
+
+    // === 4. 核心邏輯：文字變異處理 ===
     function mutateText(mutationFn, successMsg) {
-      if (!textInput.value) {
-        showToast('請先輸入文字內容');
-        return;
-      }
+      if (!textInput.value) { showToast('請先輸入文字內容'); return; }
       textInput.value = mutationFn(textInput.value);
       analyzeText();
       showToast(successMsg);
     }
 
-    // 事件綁定：工具列
-    trimBtn.onclick = () => mutateText(t => t.trim(), '已去除頭尾空白');
-    spaceBtn.onclick = () => mutateText(t => t.replace(/[ \t]+/g, ' '), '已壓縮多餘空格');
-    lineBtn.onclick = () => mutateText(t => t.split('\n').filter(line => line.trim().length > 0).join('\n'), '已移除空白行');
-    upperBtn.onclick = () => mutateText(t => t.toUpperCase(), '已轉換為大寫');
-    lowerBtn.onclick = () => mutateText(t => t.toLowerCase(), '已轉換為小寫');
+    // 基礎排版
+    document.getElementById('trimBtn').onclick = () => mutateText(t => t.trim(), '已去除頭尾空白');
+    document.getElementById('spaceBtn').onclick = () => mutateText(t => t.replace(/[ \t]+/g, ' '), '已壓縮多餘連續空格');
+    document.getElementById('lineBtn').onclick = () => mutateText(t => t.split('\n').filter(line => line.trim().length > 0).join('\n'), '已移除空白行');
+    document.getElementById('upperBtn').onclick = () => mutateText(t => t.toUpperCase(), '已轉換為大寫');
+    document.getElementById('lowerBtn').onclick = () => mutateText(t => t.toLowerCase(), '已轉換為小寫');
 
-    // 清空按鈕
-    clearBtn.onclick = () => {
-      textInput.value = '';
-      analyzeText();
-      showToast('已清空內容');
+    // 進階排版 (Pro Tools)
+    
+    // 全形轉半形 (英數字與常用標點)
+    document.getElementById('halfWidthBtn').onclick = () => {
+      mutateText(t => t.replace(/[\uff01-\uff5e]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0)).replace(/\u3000/g, ' '), '已將全形轉換為半形');
     };
 
-    // 複製按鈕
-    copyTextBtn.onclick = () => {
-      if (!textInput.value) {
-        showToast('沒有可複製的內容');
-        return;
-      }
-      navigator.clipboard.writeText(textInput.value)
-        .then(() => showToast('已成功複製到剪貼簿'))
-        .catch(() => showToast('複製失敗，請手動選取'));
+    // 移除 HTML 標籤
+    document.getElementById('stripHtmlBtn').onclick = () => {
+      mutateText(t => t.replace(/<[^>]*>?/gm, ''), '已移除所有 HTML 標籤');
     };
 
-    // 綁定輸入即時分析
-    textInput.addEventListener('input', analyzeText);
+    // 提取網址 (URL Regex)
+    document.getElementById('extractUrlBtn').onclick = () => {
+      mutateText(t => {
+        const urls = t.match(/https?:\/\/[^\s]+/g);
+        return urls ? urls.join('\n') : '未找到任何網址。';
+      }, '已提取所有網址');
+    };
 
-    // === Toast 通知與入場動畫 ===
+    // 移除所有換行
+    document.getElementById('removeBreaksBtn').onclick = () => {
+      mutateText(t => t.replace(/\n+/g, ' '), '已移除所有換行並以空格取代');
+    };
+
+    // 尋找與取代
+    document.getElementById('execReplaceBtn').onclick = () => {
+      const findStr = document.getElementById('findInput').value;
+      const replaceStr = document.getElementById('replaceInput').value;
+      if(!findStr) { showToast('請輸入要尋找的字串'); return; }
+      // 使用 split-join 方法可全局替換，避免正則特殊字符報錯
+      mutateText(t => t.split(findStr).join(replaceStr), `已將 "${findStr}" 替換為 "${replaceStr}"`);
+    };
+
+    // 批次行前綴
+    document.getElementById('execPrefixBtn').onclick = () => {
+      const prefix = document.getElementById('prefixInput').value;
+      if(!prefix) { showToast('請輸入要加入的前綴'); return; }
+      mutateText(t => t.split('\n').map(line => line.trim().length > 0 ? prefix + line : line).join('\n'), `已為所有文字行加入前綴`);
+    };
+
+    // 清空與複製
+    document.getElementById('clearBtn').onclick = () => { textInput.value = ''; analyzeText(); showToast('已清空內容'); };
+    document.getElementById('copyTextBtn').onclick = () => {
+      if (!textInput.value) { showToast('沒有可複製的內容'); return; }
+      navigator.clipboard.writeText(textInput.value).then(() => showToast('已成功複製到剪貼簿'));
+    };
+
+    // === Toast 通知 ===
     function showToast(message) {
       const toast = document.getElementById('toast');
-      const msgEl = document.getElementById('toast-msg');
-      if(!toast) return;
-      msgEl.textContent = message;
+      document.getElementById('toast-msg').textContent = message;
       toast.classList.add('show');
       clearTimeout(window.__toastTimer);
       window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
     }
-
-    function setupReveal() {
-      const items = document.querySelectorAll('.reveal');
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('in');
-            observer.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.1, rootMargin: "0px 0px -50px 0px" });
-      items.forEach(el => observer.observe(el));
-    }
-
-    // 初始執行
-    document.addEventListener('DOMContentLoaded', () => {
-      setupReveal();
-      analyzeText();
-    });
   </script>
 </body>
 </html>

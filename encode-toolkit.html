@@ -3,266 +3,276 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Web 編碼解碼器 ｜ ToolSuite Studio</title>
+  <title>Web 編碼與 JWT 解碼器 ｜ ToolSuite Studio</title>
+  
+  <meta name="description" content="100% 本地端安全解析，支援 Base64、URL、HTML Entities 以及 JWT Token 深度解碼。">
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
   
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
 
   <style>
     /* =========================================
-       Design System & Variables
+       Design Tokens & Variables (Dark Theme)
        ========================================= */
     :root {
-      --bg-base: #f8fafc;
-      --bg-surface: rgba(255, 255, 255, 0.75);
-      --bg-surface-solid: #ffffff;
+      --bg-base: #0f172a; 
+      --bg-surface: rgba(30, 41, 59, 0.7);
       
-      --text-primary: #0f172a;
-      --text-secondary: #64748b;
-      --text-tertiary: #94a3b8;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-tertiary: #64748b;
       
-      --border-light: rgba(226, 232, 240, 0.8);
-      --border-strong: rgba(203, 213, 225, 0.9);
+      --brand-primary: #0ea5e9;   /* Sky Blue */
+      --brand-secondary: #6366f1; /* Indigo */
+      --brand-accent: #38bdf8;    /* Light Sky */
+      --brand-success: #10b981;   /* Emerald */
+      --brand-danger: #ef4444;    /* Red */
+      --brand-warning: #f59e0b;   /* Amber */
       
-      --brand-primary: #4f46e5;
-      --brand-secondary: #7c3aed;
-      --brand-surface: #eef2ff;
-      --state-error: #ef4444;
+      --border-light: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(255, 255, 255, 0.2);
       
-      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
-      --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
+      --shadow-glow: 0 0 40px -10px rgba(14, 165, 233, 0.4);
+      --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
       
-      --radius-sm: 8px;
-      --radius-md: 16px;
-      --radius-lg: 24px;
-      --radius-xl: 32px;
-      --radius-pill: 9999px;
-      
-      --transition-spring: 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-      --transition-fast: 0.2s ease;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-out: cubic-bezier(0.4, 0, 0.2, 1);
+      --ease-cinematic: cubic-bezier(0.85, 0, 0.15, 1);
       
       --max-width: 1200px;
     }
 
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     
     body {
-      margin: 0;
-      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
-      color: var(--text-primary);
-      background-color: var(--bg-base);
-      min-height: 100vh;
-      line-height: 1.6;
-      overflow-x: hidden;
-      background-image: 
-        radial-gradient(circle at 15% 0%, rgba(79, 70, 229, 0.06) 0%, transparent 40%),
-        radial-gradient(circle at 85% 30%, rgba(14, 165, 233, 0.06) 0%, transparent 40%),
-        radial-gradient(circle at 50% 100%, rgba(124, 58, 237, 0.04) 0%, transparent 50%);
-      background-attachment: fixed;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif;
+      color: var(--text-primary); background-color: var(--bg-base);
+      min-height: 100vh; line-height: 1.6; overflow-x: hidden; position: relative;
     }
 
-    body::before {
-      content: "";
-      position: fixed; inset: 0; pointer-events: none; z-index: -1;
-      background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
-      background-size: 32px 32px;
-      opacity: 0.4;
-      mask-image: linear-gradient(180deg, black 0%, transparent 80%);
-      -webkit-mask-image: linear-gradient(180deg, black 0%, transparent 80%);
+    .aurora-bg {
+      position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg-base);
     }
+    .aurora-bg::before, .aurora-bg::after {
+      content: ''; position: absolute; width: 60vw; height: 60vw; border-radius: 50%; filter: blur(120px); opacity: 0.12;
+      animation: float 20s infinite alternate ease-in-out; will-change: transform;
+    }
+    .aurora-bg::before { background: var(--brand-primary); top: -20%; left: -10%; }
+    .aurora-bg::after { background: var(--brand-secondary); bottom: -20%; right: -10%; animation-delay: -10s; }
+
+    @keyframes float { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(3%, 5%) scale(1.05); } }
 
     a { text-decoration: none; color: inherit; }
-    button, input, textarea, select { font: inherit; outline: none; border: none; }
+    button, textarea { font: inherit; outline: none; border: none; }
     button { cursor: pointer; }
     
-    .wrap { width: min(calc(100% - 40px), var(--max-width)); margin: 0 auto; position: relative; }
+    .wrap { width: min(calc(100% - 48px), var(--max-width)); margin: 0 auto; position: relative; }
 
     /* =========================================
-       Navbar (Glassmorphism)
+       🔥 載入動畫 (Modern Wipe Reveal)
+       ========================================= */
+    #modern-loader {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #090e1a; z-index: 9999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: transform 0.8s var(--ease-cinematic); will-change: transform;
+    }
+    #modern-loader.revealed { transform: translateY(-100vh); pointer-events: none; }
+    .loader-brand { display: flex; flex-direction: column; align-items: center; gap: 20px; transition: opacity 0.4s ease, transform 0.4s var(--ease-cinematic); }
+    #modern-loader.revealed .loader-brand { opacity: 0; transform: scale(0.9) translateY(20px); }
+    .loader-icon {
+      width: 64px; height: 64px; border-radius: 16px; background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+      color: white; display: grid; place-items: center; font-size: 32px; box-shadow: 0 10px 30px rgba(14, 165, 233, 0.4);
+      animation: iconPop 0.6s var(--ease-spring) forwards;
+    }
+    .loader-text { display: flex; align-items: baseline; gap: 8px; opacity: 0; transform: translateY(10px); animation: textReveal 0.6s var(--ease-spring) 0.15s forwards; }
+    .loader-text strong { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; background: linear-gradient(135deg, #ffffff 40%, var(--text-secondary)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .loader-text span { font-size: 13px; font-weight: 700; color: var(--brand-accent); text-transform: uppercase; letter-spacing: 0.1em; animation: trackingExpand 1s var(--ease-out) 0.15s forwards; }
+    .loader-progress-track { width: 160px; height: 2px; background: rgba(255, 255, 255, 0.1); border-radius: 2px; overflow: hidden; position: relative; margin-top: 8px; }
+    .loader-progress-bar { position: absolute; top: 0; left: 0; height: 100%; width: 100%; background: var(--brand-accent); transform-origin: left; transform: scaleX(0); transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); will-change: transform; }
+
+    @keyframes iconPop { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes textReveal { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
+    @keyframes trackingExpand { 0% { letter-spacing: 0em; } 100% { letter-spacing: 0.15em; } }
+
+    /* =========================================
+       Navbar 
        ========================================= */
     .topbar {
-      position: sticky; top: 16px; z-index: 50; margin: 16px auto 0;
-      width: min(calc(100% - 32px), var(--max-width));
-      background: rgba(255, 255, 255, 0.65);
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      border: 1px solid var(--border-light);
-      border-radius: var(--radius-pill);
-      box-shadow: var(--shadow-sm);
-      transition: box-shadow var(--transition-fast);
+      position: sticky; top: 24px; z-index: 100; margin: 24px auto 0; width: min(calc(100% - 48px), var(--max-width));
+      background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%);
+      border: 1px solid var(--border-light); border-radius: 24px; transition: box-shadow 0.3s var(--ease-out);
     }
-    .topbar:hover { box-shadow: var(--shadow-md); }
-    .topbar-inner { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 8px 12px; }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo {
-      width: 40px; height: 40px; border-radius: 50%;
-      background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
-      color: white; display: grid; place-items: center; font-size: 20px; font-weight: 800;
-      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
-    }
-    .brand-text { display: flex; flex-direction: column; justify-content: center; }
-    .brand h1, .brand strong { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); }
-    .brand span { font-size: 11px; color: var(--text-secondary); font-weight: 500; letter-spacing: 0.02em; }
-    
-    .toplinks { display: flex; gap: 4px; }
-    .toplinks a {
-      padding: 8px 16px; border-radius: var(--radius-pill);
-      font-size: 14px; font-weight: 600; color: var(--text-secondary);
-      transition: var(--transition-fast);
-    }
-    .toplinks a:hover { background: var(--bg-surface-solid); color: var(--brand-primary); box-shadow: var(--shadow-sm); }
+    .topbar:hover { box-shadow: var(--shadow-glow); border-color: var(--border-strong); }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; }
+    .brand { display: flex; align-items: center; gap: 12px; transition: opacity 0.2s; }
+    .brand:hover { opacity: 0.8; }
+    .logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary)); color: white; display: grid; place-items: center; font-size: 20px; box-shadow: 0 4px 12px rgba(14, 165, 233, 0.4); }
+    .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.02em; color: var(--text-primary); }
+    .brand span { font-size: 11px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .toplinks { display: flex; gap: 8px; }
+    .toplinks a { padding: 8px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--text-secondary); transition: all 0.2s var(--ease-out); display: flex; align-items: center; gap: 6px; }
+    .toplinks a:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.05); }
 
     /* =========================================
        Hero Section
        ========================================= */
     .hero { padding: 60px 0 40px; text-align: center; }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: var(--radius-pill);
-      background: var(--brand-surface); color: var(--brand-primary);
-      font-size: 13px; font-weight: 700; letter-spacing: 0.04em; border: 1px solid rgba(79, 70, 229, 0.1);
-      margin-bottom: 24px; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.05);
-    }
-    .hero h2 {
-      margin: 0 auto; font-size: clamp(32px, 5vw, 56px); font-weight: 900; line-height: 1.1; letter-spacing: -0.04em;
-      max-width: 800px; text-wrap: balance;
-    }
-    .text-gradient {
-      background: linear-gradient(135deg, var(--text-primary) 30%, var(--brand-primary) 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-    }
-    .hero p {
-      margin: 20px auto 0; max-width: 650px; color: var(--text-secondary); font-size: 16px; line-height: 1.7; text-wrap: balance;
-    }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 99px; background: rgba(14, 165, 233, 0.1); color: var(--brand-accent); font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; border: 1px solid rgba(14, 165, 233, 0.2); margin-bottom: 24px; }
+    .hero h2 { margin: 0 auto; font-size: clamp(32px, 5vw, 56px); font-weight: 900; line-height: 1.1; letter-spacing: -0.03em; max-width: 800px; }
+    .text-gradient { background: linear-gradient(to right, #fff 30%, var(--text-secondary) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { margin: 20px auto 0; max-width: 650px; color: var(--text-secondary); font-size: 16px; line-height: 1.7; text-wrap: balance; }
 
     /* =========================================
-       Workspace Grid
+       Workspace Grid & Panels
        ========================================= */
-    .workspace {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding-bottom: 80px;
-    }
+    .workspace { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding-bottom: 80px; }
+    
     .panel {
-      background: var(--bg-surface-solid); border: 1px solid var(--border-light);
-      border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-md);
-      display: flex; flex-direction: column; position: relative;
+      background: var(--bg-surface); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-light); border-radius: 24px; padding: 32px;
+      display: flex; flex-direction: column; position: relative; overflow: hidden;
+      box-shadow: var(--shadow-card); transition: border-color 0.3s var(--ease-out);
+      --mouse-x: 50%; --mouse-y: 50%;
     }
-    .panel-header { margin-bottom: 20px; }
-    .panel-header h3 { margin: 0 0 8px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
-    .panel-header h3 i { color: var(--brand-primary); }
-    .panel-header p { margin: 0; color: var(--text-secondary); font-size: 14px; }
+    .panel::before {
+      content: ""; position: absolute; inset: 0; z-index: 0;
+      background: radial-gradient(800px circle at var(--mouse-x) var(--mouse-y), rgba(255, 255, 255, 0.04), transparent 40%);
+      opacity: 0; transition: opacity 0.5s; pointer-events: none;
+    }
+    .panel:hover::before { opacity: 1; }
+    .panel > * { position: relative; z-index: 1; }
+
+    .panel-header { margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; }
+    .panel-header h3 { margin: 0 0 8px; font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; color: var(--text-primary); }
+    .panel-header h3 i { color: var(--brand-primary); font-size: 24px; }
+    .panel-header p { margin: 0; color: var(--text-tertiary); font-size: 13px; }
 
     /* =========================================
-       Inputs & Actions
+       Inputs & Textareas
        ========================================= */
     .textarea-wrapper {
-      position: relative; background: var(--bg-base); border: 1px solid var(--border-light);
-      border-radius: var(--radius-md); transition: var(--transition-fast); padding: 4px;
-      margin-bottom: 24px;
+      position: relative; background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border-strong);
+      border-radius: 16px; transition: all 0.3s var(--ease-out); margin-bottom: 24px; display: flex; flex-direction: column;
     }
-    .textarea-wrapper:focus-within {
-      border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); background: var(--bg-surface-solid);
+    .textarea-wrapper:focus-within { border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15); background: rgba(30, 41, 59, 0.9); }
+    
+    .editor-tools {
+      display: flex; justify-content: space-between; padding: 8px 16px; border-bottom: 1px solid var(--border-light);
+      background: rgba(0,0,0,0.2); border-radius: 16px 16px 0 0;
     }
+    .badge { font-size: 11px; font-weight: 700; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; }
+    .btn-clear { background: transparent; color: var(--text-secondary); font-size: 12px; font-weight: 600; transition: 0.3s; display: flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 6px; }
+    .btn-clear:hover { color: var(--brand-danger); background: rgba(239, 68, 68, 0.1); }
+
     textarea {
-      width: 100%; min-height: 220px; background: transparent; padding: 16px;
+      width: 100%; min-height: 240px; background: transparent; padding: 16px;
       font-size: 14px; color: var(--text-primary); font-family: 'Fira Code', monospace;
-      resize: vertical; line-height: 1.6;
+      resize: vertical; line-height: 1.6; word-break: break-all;
     }
     textarea::placeholder { color: var(--text-tertiary); font-family: 'Inter', sans-serif; }
 
-    /* 動作按鈕網格 */
-    .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    
+    /* =========================================
+       Action Grid (Buttons)
+       ========================================= */
+    .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .btn-action {
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-      padding: 20px 16px; border-radius: var(--radius-md); font-weight: 600; font-size: 14px;
-      border: 1px solid var(--border-light); background: var(--bg-base); color: var(--text-primary);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 16px; border-radius: 12px; font-weight: 600; font-size: 14px;
+      border: 1px solid var(--border-strong); background: rgba(255,255,255,0.03); color: var(--text-primary);
       transition: all var(--transition-spring); position: relative; overflow: hidden;
     }
-    .btn-action::before {
-      content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, transparent, rgba(79, 70, 229, 0.05));
-      opacity: 0; transition: opacity var(--transition-fast); pointer-events: none;
-    }
-    .btn-action:hover {
-      border-color: var(--brand-primary); box-shadow: 0 8px 16px -4px rgba(79, 70, 229, 0.15);
-      color: var(--brand-primary); transform: translateY(-3px);
-    }
-    .btn-action:hover::before { opacity: 1; }
+    .btn-action i { font-size: 20px; color: var(--text-secondary); transition: 0.3s; }
+    .btn-action:hover { border-color: var(--brand-primary); background: rgba(14, 165, 233, 0.1); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(14, 165, 233, 0.2); }
+    .btn-action:hover i { color: var(--brand-primary); }
     
-    .btn-action i { font-size: 28px; color: var(--text-secondary); transition: var(--transition-fast); }
-    .btn-action:hover i { color: var(--brand-primary); transform: scale(1.1); }
-    .btn-action span { position: relative; z-index: 1; }
+    .btn-action.featured { background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(168, 85, 247, 0.1)); border-color: rgba(139, 92, 246, 0.4); }
+    .btn-action.featured:hover { background: linear-gradient(135deg, var(--brand-secondary), #a855f7); color: white; border-color: transparent; box-shadow: 0 8px 25px rgba(139, 92, 246, 0.4); }
+    .btn-action.featured:hover i { color: white; }
 
     /* =========================================
-       Output & Code Box
+       Output Area
        ========================================= */
-    .output-container { display: flex; flex-direction: column; height: 100%; }
+    .output-container { flex: 1; display: flex; flex-direction: column; }
     
     .code-box {
-      flex: 1; background: #0f172a; border-radius: var(--radius-lg); padding: 24px;
-      display: flex; flex-direction: column; border: 1px solid #1e293b;
-      position: relative; overflow: hidden; box-shadow: inset 0 2px 10px rgba(0,0,0,0.2);
+      flex: 1; background: #090e1a; border-radius: var(--radius-lg); padding: 0;
+      display: flex; flex-direction: column; border: 1px solid var(--border-strong);
+      position: relative; overflow: hidden; box-shadow: inset 0 2px 15px rgba(0,0,0,0.3); min-height: 300px;
     }
     .code-box-header {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid #334155;
+      display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.03);
+      padding: 12px 16px; border-bottom: 1px solid var(--border-strong);
     }
-    .code-box-title { color: #94a3b8; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+    .code-box-title { color: var(--text-tertiary); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
     
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #334155; transition: 0.3s; }
-    .status-dot.active { background: #34d399; box-shadow: 0 0 10px #34d399; }
-    .status-dot.error { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-tertiary); transition: 0.3s; }
+    .status-dot.active { background: var(--brand-success); box-shadow: 0 0 10px var(--brand-success); }
+    .status-dot.error { background: var(--brand-danger); box-shadow: 0 0 10px var(--brand-danger); }
 
-    .btn-copy {
-      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.05);
-      color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    .header-actions { display: flex; gap: 8px; }
+    .btn-sm {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.05); color: #fff;
+      padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
       display: flex; align-items: center; gap: 6px; transition: var(--transition-fast);
     }
-    .btn-copy:hover:not(:disabled) { background: rgba(255,255,255,0.2); transform: translateY(-1px); }
-    .btn-copy:disabled { opacity: 0.5; cursor: not-allowed; }
-    
-    .code-content {
-      flex: 1; margin: 0; overflow-y: auto; overflow-x: hidden; padding-right: 8px;
-    }
-    /* 自訂捲軸 */
-    .code-content::-webkit-scrollbar { width: 6px; }
-    .code-content::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); border-radius: 10px; }
-    .code-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 10px; }
-    .code-content::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.25); }
+    .btn-sm:hover:not(:disabled) { background: rgba(255,255,255,0.15); transform: translateY(-1px); }
+    .btn-sm:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-sm.primary { background: rgba(14, 165, 233, 0.2); color: var(--brand-accent); border-color: rgba(14, 165, 233, 0.4); }
+    .btn-sm.primary:hover:not(:disabled) { background: var(--brand-primary); color: white; }
 
-    .code-content code {
-      font-family: 'Fira Code', ui-monospace, SFMono-Regular, monospace;
-      font-size: 14px; line-height: 1.7; color: #e2e8f0; white-space: pre-wrap; word-break: break-all;
-      transition: color var(--transition-fast);
+    .code-content {
+      margin: 0; padding: 20px; overflow-y: auto; flex: 1;
     }
-    .code-content code.error-text { color: var(--state-error); }
-    .code-content code.empty-text { color: #475569; }
+    .code-content code {
+      font-family: 'Fira Code', monospace; font-size: 14px; line-height: 1.7; color: #e2e8f0; white-space: pre-wrap; word-break: break-all; transition: 0.3s;
+    }
+    .code-content code.error-text { color: var(--brand-danger); }
+    .code-content code.empty-text { color: var(--text-tertiary); }
+
+    /* JSON Syntax Highlighting (for JWT) */
+    .json-key { color: #38bdf8; font-weight: 600; }
+    .json-string { color: #a78bfa; }
+    .json-number { color: #fb923c; }
+    .json-boolean { color: #f472b6; font-weight: 600;}
+    .json-null { color: #94a3b8; font-style: italic; }
+
+    /* Metrics Footer */
+    .metric-footer {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px;
+    }
+    .mf-card {
+      background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-light);
+      padding: 12px 16px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .mf-title { font-size: 12px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; }
+    .mf-val { font-size: 16px; font-weight: 700; color: var(--text-primary); font-family: 'Fira Code', monospace; }
 
     /* =========================================
        Animations & Shared
        ========================================= */
-    .reveal { opacity: 0; transform: translateY(20px); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+    .reveal { opacity: 0; transform: translateY(30px); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
     .reveal.in { opacity: 1; transform: none; }
     
     .toast {
-      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
-      background: var(--text-primary); color: white; padding: 12px 24px;
-      border-radius: var(--radius-pill); font-weight: 500; font-size: 14px;
-      box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none;
-      transition: all var(--transition-spring); z-index: 100; display: flex; align-items: center; gap: 8px;
+      position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #1e293b; border: 1px solid var(--border-strong); color: white; padding: 12px 24px;
+      border-radius: 99px; font-weight: 600; font-size: 14px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5); opacity: 0; pointer-events: none;
+      transition: all 0.4s var(--ease-spring); z-index: 100; display: flex; align-items: center; gap: 10px;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .toast.error { background: var(--state-error); }
+    .toast.error { border-color: var(--brand-danger); }
 
-    .footer { padding: 40px 0; text-align: center; color: var(--text-tertiary); font-size: 14px; font-weight: 500; }
+    .footer { padding: 40px 0; text-align: center; color: var(--text-tertiary); font-size: 14px; border-top: 1px solid var(--border-light); }
 
     /* RWD */
     @media (max-width: 900px) {
       .workspace { grid-template-columns: 1fr; }
-      .hero h2 { font-size: 32px; }
+      .hero h2 { font-size: 36px; }
     }
     @media (max-width: 480px) {
       .action-grid { grid-template-columns: 1fr; }
@@ -271,18 +281,23 @@
 </head>
 <body>
 
+  <div id="modern-loader">
+    <div class="loader-brand">
+      <div class="loader-icon"><i class="ph-bold ph-lock-key"></i></div>
+      <div class="loader-text"><strong>ToolSuite</strong><span>Studio</span></div>
+      <div class="loader-progress-track"><div class="loader-progress-bar" id="loaderProgress"></div></div>
+    </div>
+  </div>
+
+  <div class="aurora-bg"></div>
+
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="index.html">
         <div class="logo"><i class="ph-bold ph-toolbox"></i></div>
-        <div class="brand-text">
-          <strong>ToolSuite Studio</strong>
-          <span>數位工作台</span>
-        </div>
+        <div class="brand-text"><h1>ToolSuite</h1><span>Studio</span></div>
       </a>
-      <nav class="toplinks">
-        <a href="index.html">總覽</a>
-      </nav>
+      <nav class="toplinks"><a href="index.html"><i class="ph-bold ph-arrow-left"></i> 返回總覽</a></nav>
     </div>
   </header>
 
@@ -290,46 +305,45 @@
     
     <section class="hero reveal">
       <span class="eyebrow"><i class="ph-fill ph-shield-check"></i> 100% 本地端解析，資料不外洩</span>
-      <h2 class="text-gradient">開發者的字串處理中樞。</h2>
-      <p>極速完成 Base64 與 URL Encode / Decode。無需將敏感的 JWT Token 或 API 參數傳送至後端，確保開發除錯的絕對安全與隱私。</p>
+      <h2><span class="text-gradient">開發者的字串處理中樞。</span></h2>
+      <p>極速完成 Base64、URL 轉換，並內建 JWT Token 深度解析。無需將敏感的 Token 或 API 參數傳送至任何後端，確保開發除錯的絕對隱私。</p>
     </section>
     
-    <section class="workspace reveal" style="transition-delay: 0.1s;">
+    <section class="workspace reveal" style="animation-delay: 0.1s;">
       
       <aside class="panel">
         <div class="panel-header">
-          <h3><i class="ph-duotone ph-keyboard"></i> 輸入資料 (Payload)</h3>
-          <p>貼上您需要處理的字串或程式碼片段。</p>
+          <div>
+            <h3><i class="ph-duotone ph-keyboard"></i> 輸入資料 (Payload)</h3>
+            <p>貼上需要處理的字串或 Token。</p>
+          </div>
         </div>
         
         <div class="textarea-wrapper">
+          <div class="editor-tools">
+            <span class="badge" id="inputStats">Length: 0</span>
+            <button class="btn-clear" id="clearBtn"><i class="ph-bold ph-trash"></i> 清空</button>
+          </div>
           <textarea id="encodeInput" placeholder="在此貼上欲轉換的內容... (例如: eyJhbGciOiJIUzI1...)"></textarea>
         </div>
 
         <div class="action-grid">
-          <button class="btn-action" id="b64EncodeBtn">
-            <i class="ph-duotone ph-lock-key"></i>
-            <span>Base64 加密</span>
-          </button>
-          <button class="btn-action" id="b64DecodeBtn">
-            <i class="ph-duotone ph-lock-open"></i>
-            <span>Base64 解密</span>
-          </button>
-          <button class="btn-action" id="urlEncodeBtn">
-            <i class="ph-duotone ph-link"></i>
-            <span>網址編碼</span>
-          </button>
-          <button class="btn-action" id="urlDecodeBtn">
-            <i class="ph-duotone ph-text-aa"></i>
-            <span>網址解碼</span>
-          </button>
+          <button class="btn-action" id="b64EncodeBtn"><i class="ph-duotone ph-file-lock"></i> Base64 加密</button>
+          <button class="btn-action" id="b64DecodeBtn"><i class="ph-duotone ph-file-search"></i> Base64 解密</button>
+          <button class="btn-action" id="urlEncodeBtn"><i class="ph-duotone ph-link"></i> URL 編碼</button>
+          <button class="btn-action" id="urlDecodeBtn"><i class="ph-duotone ph-text-aa"></i> URL 解碼</button>
+          <button class="btn-action" id="htmlEncodeBtn"><i class="ph-duotone ph-brackets-angle"></i> HTML Encode</button>
+          <button class="btn-action" id="htmlDecodeBtn"><i class="ph-duotone ph-code"></i> HTML Decode</button>
+          <button class="btn-action featured" id="jwtDecodeBtn" style="grid-column: 1 / -1;"><i class="ph-duotone ph-fingerprint"></i> JWT Token 深度解析</button>
         </div>
       </aside>
 
       <section class="panel">
         <div class="panel-header">
-          <h3><i class="ph-duotone ph-terminal-window"></i> 解析結果 (Result)</h3>
-          <p>轉換後的資料將顯示於此，點擊即可複製。</p>
+          <div>
+            <h3><i class="ph-duotone ph-terminal-window"></i> 解析結果 (Result)</h3>
+            <p>轉換後的資料將顯示於此。</p>
+          </div>
         </div>
         
         <div class="output-container">
@@ -337,11 +351,25 @@
             <div class="code-box-header">
               <span class="code-box-title">
                 <div class="status-dot" id="statusIndicator"></div>
-                Output Console
+                Console Output
               </span>
-              <button class="btn-copy" id="copyEncodeBtn" disabled><i class="ph-bold ph-copy"></i> Copy</button>
+              <div class="header-actions">
+                <button class="btn-sm primary" id="moveToInputBtn" disabled title="將結果移至輸入區，方便接力轉換"><i class="ph-bold ph-arrow-u-up-left"></i> 接力處理</button>
+                <button class="btn-sm" id="copyEncodeBtn" disabled><i class="ph-bold ph-copy"></i> 複製</button>
+              </div>
             </div>
-            <pre class="code-content"><code id="encodeOutput" class="empty-text">等待輸入與轉換動作...</code></pre>
+            <pre class="code-content"><code id="encodeOutput" class="empty-text">等待輸入與動作...</code></pre>
+          </div>
+
+          <div class="metric-footer">
+            <div class="mf-card">
+              <span class="mf-title">Output Length</span>
+              <span class="mf-val" id="outLen">0</span>
+            </div>
+            <div class="mf-card">
+              <span class="mf-title">Est. Size</span>
+              <span class="mf-val" id="outBytes">0 B</span>
+            </div>
           </div>
         </div>
       </section>
@@ -349,109 +377,224 @@
     </section>
 
     <footer class="footer">
-      <p>&copy; 2026 ToolSuite Studio. Crafted with precision.</p>
+      <p>&copy; 2026 ToolSuite Studio. Crafted with precision & code.</p>
     </footer>
   </main>
 
   <div id="toast" class="toast">
-    <i class="ph-fill ph-check-circle" id="toastIcon" style="color: #34d399; font-size: 18px;"></i>
+    <i class="ph-fill ph-check-circle" id="toastIcon" style="color: var(--brand-success); font-size: 20px;"></i>
     <span id="toast-msg"></span>
   </div>
 
   <script>
-    // === DOM 元素綁定 ===
+    // === 1. 載入動畫 ===
+    window.addEventListener('DOMContentLoaded', () => {
+      const progressBar = document.getElementById('loaderProgress');
+      const loader = document.getElementById('modern-loader');
+      setTimeout(() => progressBar.style.transform = 'scaleX(1)', 50);
+      setTimeout(() => {
+        loader.classList.add('revealed');
+        initPageLogic(); 
+      }, 950);
+    });
+
+    function initPageLogic() {
+      // Spotlight Effect
+      document.querySelectorAll('.panel').forEach(panel => {
+        panel.addEventListener('mousemove', e => {
+          const rect = panel.getBoundingClientRect();
+          panel.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+          panel.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+        });
+      });
+
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) { entry.target.classList.add('in'); observer.unobserve(entry.target); }
+        });
+      }, { threshold: 0.1 });
+      document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    }
+
+    // === 2. DOM 元素與狀態 ===
     const encodeInput = document.getElementById('encodeInput');
     const encodeOutput = document.getElementById('encodeOutput');
     const copyEncodeBtn = document.getElementById('copyEncodeBtn');
+    const moveToInputBtn = document.getElementById('moveToInputBtn');
     const statusIndicator = document.getElementById('statusIndicator');
+    
+    const inputStats = document.getElementById('inputStats');
+    const outLen = document.getElementById('outLen');
+    const outBytes = document.getElementById('outBytes');
 
-    // === 狀態處理 ===
-    function setOutput(text, isError = false) {
+    // 原生字串快取 (用於轉移與複製，不含 HTML 高亮標籤)
+    let rawOutputValue = '';
+
+    // 更新輸出畫面
+    function setOutput(text, isError = false, isJSON = false) {
+      rawOutputValue = text;
+      
+      // 更新統計
+      outLen.textContent = text ? text.length : 0;
+      const bytes = text ? new Blob([text]).size : 0;
+      outBytes.textContent = bytes > 1024 ? (bytes/1024).toFixed(2) + ' KB' : bytes + ' B';
+
       if (!text.trim() && !isError) {
-        encodeOutput.textContent = '等待輸入與轉換動作...';
+        encodeOutput.innerHTML = '等待輸入與動作...';
         encodeOutput.className = 'empty-text';
         statusIndicator.className = 'status-dot';
         copyEncodeBtn.disabled = true;
+        moveToInputBtn.disabled = true;
         return;
       }
 
-      encodeOutput.textContent = text;
-      
       if (isError) {
+        encodeOutput.textContent = text;
         encodeOutput.className = 'error-text';
         statusIndicator.className = 'status-dot error';
         copyEncodeBtn.disabled = true;
+        moveToInputBtn.disabled = true;
       } else {
+        if(isJSON) {
+          encodeOutput.innerHTML = syntaxHighlight(text);
+        } else {
+          encodeOutput.textContent = text;
+        }
         encodeOutput.className = '';
         statusIndicator.className = 'status-dot active';
         copyEncodeBtn.disabled = false;
+        moveToInputBtn.disabled = false;
       }
     }
 
-    // 取得輸入值並檢查空值
     function getInput() {
       const val = encodeInput.value.trim();
       if (!val) {
-        showToast('請先輸入需要轉換的內容', true);
+        showToast('請先輸入需要處理的內容', true);
         setOutput('');
         return null;
       }
       return val;
     }
 
-    // === 編解碼邏輯 (支援 UTF-8 中文) ===
+    // 簡單的 JSON 語法高亮 (用於 JWT 輸出)
+    function syntaxHighlight(jsonStr) {
+      jsonStr = jsonStr.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return jsonStr.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+        let cls = 'json-number';
+        if (/^"/.test(match)) {
+          if (/:$/.test(match)) cls = 'json-key';
+          else cls = 'json-string';
+        } else if (/true|false/.test(match)) cls = 'json-boolean';
+        else if (/null/.test(match)) cls = 'json-null';
+        return '<span class="' + cls + '">' + match + '</span>';
+      });
+    }
+
+    // === 3. 各項解析功能 ===
+
+    // Base64 (支援 UTF-8)
+    document.getElementById('b64EncodeBtn').onclick = () => {
+      const val = getInput(); if(val === null) return;
+      try { setOutput(btoa(unescape(encodeURIComponent(val)))); } 
+      catch (e) { setOutput('Base64 加密失敗。\n' + e.message, true); }
+    };
+
+    document.getElementById('b64DecodeBtn').onclick = () => {
+      const val = getInput(); if(val === null) return;
+      try { setOutput(decodeURIComponent(escape(atob(val)))); } 
+      catch (e) { setOutput('Base64 解密失敗。\n請確保輸入的是合法的 Base64 字串。', true); }
+    };
+
+    // URL Encode/Decode
+    document.getElementById('urlEncodeBtn').onclick = () => {
+      const val = getInput(); if(val === null) return;
+      setOutput(encodeURIComponent(val));
+    };
+
+    document.getElementById('urlDecodeBtn').onclick = () => {
+      const val = getInput(); if(val === null) return;
+      try { setOutput(decodeURIComponent(val)); } 
+      catch (e) { setOutput('URL 解碼失敗，字串格式可能不合法。', true); }
+    };
+
+    // HTML Entities
+    document.getElementById('htmlEncodeBtn').onclick = () => {
+      const val = getInput(); if(val === null) return;
+      const div = document.createElement('div');
+      div.innerText = val;
+      setOutput(div.innerHTML);
+    };
+
+    document.getElementById('htmlDecodeBtn').onclick = () => {
+      const val = getInput(); if(val === null) return;
+      const doc = new DOMParser().parseFromString(val, "text/html");
+      setOutput(doc.documentElement.textContent);
+    };
+
+    // JWT 解析
+    document.getElementById('jwtDecodeBtn').onclick = () => {
+      const val = getInput(); if(val === null) return;
+      const parts = val.split('.');
+      if(parts.length !== 3) {
+        setOutput('無效的 JWT 格式。\n標準 JWT Token 應包含 3 個由小數點 (.) 分隔的段落。', true);
+        return;
+      }
+      
+      try {
+        const base64UrlDecode = (str) => {
+          // 補齊 padding
+          let base64 = str.replace(/-/g, '+').replace(/_/g, '/');
+          while (base64.length % 4) { base64 += '='; }
+          return decodeURIComponent(escape(atob(base64)));
+        };
+
+        const header = JSON.parse(base64UrlDecode(parts[0]));
+        const payload = JSON.parse(base64UrlDecode(parts[1]));
+        
+        const resObj = {
+          "HEADER (Algorithm & Token Type)": header,
+          "PAYLOAD (Data)": payload,
+          "SIGNATURE": parts[2].substring(0, 10) + "... (已截斷)"
+        };
+        
+        setOutput(JSON.stringify(resObj, null, 2), false, true);
+      } catch (e) {
+        setOutput('JWT 解析失敗。\n' + e.message, true);
+      }
+    };
+
+    // === 4. 工具列動作 ===
     
-    document.getElementById('b64EncodeBtn').addEventListener('click', () => {
-      const val = getInput(); if(val === null) return;
-      try {
-        // 使用 encodeURIComponent 確保支援中文編碼
-        const result = btoa(unescape(encodeURIComponent(val)));
-        setOutput(result);
-      } catch (e) {
-        setOutput('Error: Base64 Encode Failed.\n' + e.message, true);
-      }
-    });
-
-    document.getElementById('b64DecodeBtn').addEventListener('click', () => {
-      const val = getInput(); if(val === null) return;
-      try {
-        const result = decodeURIComponent(escape(atob(val)));
-        setOutput(result);
-      } catch (e) {
-        setOutput('Error: Invalid Base64 String.\n請確保輸入字串格式正確。', true);
-      }
-    });
-
-    document.getElementById('urlEncodeBtn').addEventListener('click', () => {
-      const val = getInput(); if(val === null) return;
-      const result = encodeURIComponent(val);
-      setOutput(result);
-    });
-
-    document.getElementById('urlDecodeBtn').addEventListener('click', () => {
-      const val = getInput(); if(val === null) return;
-      try {
-        const result = decodeURIComponent(val);
-        setOutput(result);
-      } catch (e) {
-        setOutput('Error: Invalid URL Encoding.\n解碼失敗，請檢查格式。', true);
-      }
-    });
-
-    // === 複製功能 ===
-    copyEncodeBtn.addEventListener('click', () => {
-      if (copyEncodeBtn.disabled) return;
-      navigator.clipboard.writeText(encodeOutput.textContent)
-        .then(() => showToast('已成功複製到剪貼簿'))
-        .catch(() => showToast('複製失敗，請手動選取', true));
-    });
-
-    // === 清空輸入連動 (選用功能：若輸入框被清空，重置狀態) ===
+    // 輸入區即時統計
     encodeInput.addEventListener('input', () => {
+      inputStats.textContent = `Length: ${encodeInput.value.length}`;
       if(encodeInput.value.trim() === '') setOutput('');
     });
 
-    // === Toast 通知與入場動畫 ===
+    document.getElementById('clearBtn').onclick = () => {
+      encodeInput.value = '';
+      inputStats.textContent = `Length: 0`;
+      setOutput('');
+      showToast('已清空');
+    };
+
+    moveToInputBtn.onclick = () => {
+      if(!rawOutputValue || copyEncodeBtn.disabled) return;
+      encodeInput.value = rawOutputValue;
+      inputStats.textContent = `Length: ${rawOutputValue.length}`;
+      setOutput('');
+      showToast('已移至輸入區');
+    };
+
+    copyEncodeBtn.onclick = () => {
+      if (!rawOutputValue || copyEncodeBtn.disabled) return;
+      navigator.clipboard.writeText(rawOutputValue)
+        .then(() => showToast('已成功複製到剪貼簿'))
+        .catch(() => showToast('複製失敗，請手動選取', true));
+    };
+
+    // === 5. Toast ===
     function showToast(message, isError = false) {
       const toast = document.getElementById('toast');
       const msgEl = document.getElementById('toast-msg');
@@ -467,28 +610,13 @@
       } else {
         toast.classList.remove('error');
         icon.className = 'ph-fill ph-check-circle';
-        icon.style.color = '#34d399';
+        icon.style.color = 'var(--brand-success)';
       }
 
       toast.classList.add('show');
       clearTimeout(window.__toastTimer);
       window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
     }
-
-    function setupReveal() {
-      const items = document.querySelectorAll('.reveal');
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('in');
-            observer.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.1, rootMargin: "0px 0px -50px 0px" });
-      items.forEach(el => observer.observe(el));
-    }
-
-    document.addEventListener('DOMContentLoaded', setupReveal);
   </script>
 </body>
 </html>

@@ -3,248 +3,572 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JSON 格式化與驗證｜ToolSuite Studio</title>
+  <title>JSON 格式化實驗室 ｜ ToolSuite Studio</title>
+  
+  <meta name="description" content="貼上凌亂的 JSON 字串，瞬間完成語法高亮、結構化折疊與錯誤除錯驗證。">
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
   <style>
-:root{
-  --bg:#f6f8fc;
-  --bg-2:#edf3fb;
-  --panel:rgba(255,255,255,.82);
-  --panel-strong:#ffffff;
-  --text:#132238;
-  --muted:#5f7089;
-  --line:#dbe5f3;
-  --line-strong:#c9d7ea;
-  --primary:#2f67e8;
-  --primary-2:#4c8fff;
-  --accent:#17b3ff;
-  --success:#169b74;
-  --warn:#d89208;
-  --danger:#db5b6e;
-  --shadow:0 18px 50px rgba(33,56,104,.10);
-  --shadow-lg:0 28px 80px rgba(33,56,104,.13);
-  --radius-xl:34px;
-  --radius-lg:24px;
-  --radius-md:18px;
-  --radius-sm:14px;
-  --max:1320px;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  margin:0;
-  font-family:Inter,"Noto Sans TC",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-  color:var(--text);
-  background:
-    radial-gradient(circle at 10% 10%, rgba(47,103,232,.07), transparent 23%),
-    radial-gradient(circle at 85% 18%, rgba(23,179,255,.07), transparent 22%),
-    radial-gradient(circle at 82% 92%, rgba(47,103,232,.06), transparent 20%),
-    linear-gradient(180deg,#f7f9fd 0%, #f1f5fb 100%);
-  min-height:100vh;
-}
-body::before{
-  content:"";
-  position:fixed; inset:0; pointer-events:none;
-  background-image:linear-gradient(rgba(47,103,232,.028) 1px, transparent 1px),linear-gradient(90deg, rgba(47,103,232,.028) 1px, transparent 1px);
-  background-size:44px 44px;
-  mask-image:linear-gradient(180deg, rgba(255,255,255,.85), transparent 95%);
-}
-a{text-decoration:none;color:inherit}
-button,input,textarea,select{font:inherit}
-button{cursor:pointer}
-.wrap{width:min(calc(100% - 36px), var(--max));margin:0 auto;position:relative;z-index:1}
-.topbar{
-  position:sticky;top:14px;z-index:30;margin:14px auto 0;
-  width:min(calc(100% - 24px), calc(var(--max) - 12px));
-  background:rgba(255,255,255,.72);backdrop-filter: blur(14px);
-  border:1px solid rgba(219,229,243,.95);border-radius:999px;box-shadow:var(--shadow);
-}
-.topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 16px}
-.brand{display:flex;align-items:center;gap:14px;min-width:0}
-.logo{width:46px;height:46px;border-radius:16px;background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;display:grid;place-items:center;font-size:22px;font-weight:800;box-shadow:0 12px 30px rgba(47,103,232,.22)}
-.brand h1,.brand strong{margin:0;font-size:16px;letter-spacing:-.02em}
-.brand p,.brand span{margin:4px 0 0;font-size:12px;color:var(--muted)}
-.toplinks{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.toplinks a,.toplinks button{
-  border:0;background:transparent;color:var(--muted);padding:10px 14px;border-radius:999px;font-weight:700;transition:.2s ease;
-}
-.toplinks a:hover,.toplinks button:hover{background:#eef5ff;color:var(--primary)}
-.hero{padding:34px 0 20px}
-.hero-panel,.panel,.tool-card{
-  background:var(--panel);border:1px solid rgba(219,229,243,.95);box-shadow:var(--shadow);backdrop-filter:blur(14px)
-}
-.hero-panel{border-radius:40px;padding:34px;position:relative;overflow:hidden}
-.hero-panel::after{content:"";position:absolute;right:-80px;top:-90px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle, rgba(47,103,232,.14), transparent 64%)}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;background:#eef5ff;border:1px solid #dbe8ff;color:var(--primary);font-size:12px;font-weight:800;letter-spacing:.02em}
-.hero h2{margin:18px 0 0;font-size:clamp(34px,5vw,62px);line-height:1.02;letter-spacing:-.05em;max-width:11ch}
-.hero p{margin:18px 0 0;max-width:72ch;color:var(--muted);line-height:1.85;font-size:16px}
-.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
-.btn{
-  border:1px solid transparent;padding:13px 18px;border-radius:16px;font-weight:800;transition:transform .2s ease, box-shadow .2s ease, background .2s ease, border-color .2s ease
-}
-.btn:hover{transform:translateY(-2px)}
-.btn-primary{background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;box-shadow:0 12px 28px rgba(47,103,232,.18)}
-.btn-secondary{background:#fff;color:var(--text);border-color:var(--line)}
-.btn-ghost{background:#eef5ff;color:var(--primary)}
-.grid{display:grid;gap:22px}
-.kpi-grid{grid-template-columns:repeat(4,1fr);margin:22px 0 8px}
-.kpi{padding:18px 20px;border-radius:22px;background:rgba(255,255,255,.72);border:1px solid var(--line)}
-.kpi span{display:block;color:var(--muted);font-size:13px}
-.kpi strong{display:block;margin-top:10px;font-size:28px;letter-spacing:-.04em}
-.section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:10px 0 18px}
-.section-head h3{margin:0;font-size:30px;letter-spacing:-.03em}
-.section-head p{margin:8px 0 0;color:var(--muted);line-height:1.75}
-.toolbar{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 22px}
-.control-shell{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.86);border:1px solid var(--line);border-radius:16px;padding:0 14px;min-height:52px;flex:1 1 280px}
-.control-shell input,.control-shell select,.field input,.field select,.field textarea{width:100%;border:0;outline:none;background:transparent;color:var(--text)}
-.control-shell select option,.field select option{color:#111827}
-.cards{display:grid;grid-template-columns:repeat(12,1fr);gap:22px;padding-bottom:42px}
-.tool-card{grid-column:span 4;border-radius:30px;padding:26px;display:flex;flex-direction:column;gap:18px;position:relative;overflow:hidden;transition:transform .25s ease, box-shadow .25s ease, border-color .25s ease}
-.tool-card:hover{transform:translateY(-6px);box-shadow:var(--shadow-lg);border-color:var(--line-strong)}
-.tool-card::after{content:"";position:absolute;right:-60px;bottom:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle, rgba(47,103,232,.10), transparent 66%)}
-.tool-top{display:flex;justify-content:space-between;gap:12px;align-items:start}
-.tool-main{display:flex;gap:14px;align-items:start}
-.tool-icon{width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;display:grid;place-items:center;font-size:28px;box-shadow:0 12px 30px rgba(47,103,232,.18);flex:0 0 auto}
-.tool-card h4{margin:0;font-size:26px;letter-spacing:-.03em}
-.tool-card p{margin:10px 0 0;color:var(--muted);line-height:1.78}
-.pill{display:inline-flex;align-items:center;padding:8px 12px;border-radius:999px;background:#eef5ff;color:var(--primary);font-size:12px;font-weight:800;border:1px solid #dae8ff;white-space:nowrap}
-.tags{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto}
-.tag{display:inline-flex;padding:10px 14px;border-radius:14px;background:#f3f8ff;color:#2191e7;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;border:1px solid #deebfb}
-.page-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;padding-bottom:40px}
-.panel{border-radius:32px;padding:24px}
-.panel h3{margin:0 0 6px;font-size:24px;letter-spacing:-.03em}
-.panel p{margin:0;color:var(--muted);line-height:1.8}
-.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
-.field{display:grid;gap:8px}
-.label{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.02em}
-.input,.textarea,.select{min-height:52px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.92);padding:0 14px}
-.textarea{min-height:160px;padding:12px 14px;resize:vertical}
-.result{margin-top:18px;border-radius:24px;background:linear-gradient(180deg,#fbfdff,#f4f8ff);border:1px solid var(--line);padding:18px 18px 16px}
-.result-title{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
-.result-value{margin-top:10px;font-size:26px;letter-spacing:-.04em;line-height:1.25;word-break:break-word}
-.result-sub{margin-top:10px;color:var(--muted);line-height:1.7}
-.metric-list{display:grid;gap:12px;margin-top:18px}
-.metric{display:flex;justify-content:space-between;gap:16px;padding:14px 16px;background:#fff;border:1px solid var(--line);border-radius:18px}
-.metric span{color:var(--muted)}
-.metric strong{letter-spacing:-.02em}
-.codebox{background:#122033;color:#dbe9ff;border-radius:20px;padding:18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;line-height:1.72;overflow:auto;border:1px solid rgba(19,34,56,.14)}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.footer{padding:0 0 32px;color:var(--muted);font-size:13px;text-align:center}
-.hidden{display:none!important}
-.reveal{opacity:0;transform:translateY(14px);transition:opacity .5s ease, transform .5s ease}
-.reveal.in{opacity:1;transform:none}
-.toast{position:fixed;right:18px;bottom:18px;background:#132238;color:#fff;padding:12px 14px;border-radius:14px;box-shadow:var(--shadow-lg);opacity:0;transform:translateY(10px);pointer-events:none;transition:.22s ease;z-index:99}
-.toast.show{opacity:1;transform:none}
-@media (max-width: 1080px){
-  .tool-card{grid-column:span 6}
-  .page-grid{grid-template-columns:1fr}
-  .kpi-grid{grid-template-columns:repeat(2,1fr)}
-}
-@media (max-width: 720px){
-  .topbar{border-radius:28px}
-  .topbar-inner{flex-direction:column;align-items:stretch}
-  .toplinks{justify-content:flex-start}
-  .hero-panel{padding:24px;border-radius:32px}
-  .tool-card{grid-column:span 12}
-  .cards{grid-template-columns:1fr}
-  .field-grid,.kpi-grid{grid-template-columns:1fr}
-  .wrap{width:min(calc(100% - 22px), var(--max))}
-}
-</style>
+    /* =========================================
+       Design Tokens & Variables (Dark Theme)
+       ========================================= */
+    :root {
+      --bg-base: #0f172a; 
+      --bg-surface: rgba(30, 41, 59, 0.7);
+      
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-tertiary: #64748b;
+      
+      --brand-primary: #8b5cf6;   /* Violet */
+      --brand-secondary: #6366f1; /* Indigo */
+      --brand-accent: #0ea5e9;    /* Sky */
+      --brand-success: #10b981;   /* Emerald */
+      --brand-danger: #ef4444;    /* Red */
+      
+      --border-light: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(255, 255, 255, 0.2);
+      
+      --shadow-glow: 0 0 40px -10px rgba(139, 92, 246, 0.4);
+      --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+      
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-out: cubic-bezier(0.4, 0, 0.2, 1);
+      --ease-cinematic: cubic-bezier(0.85, 0, 0.15, 1);
+      
+      --max-width: 1200px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    
+    body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif;
+      color: var(--text-primary);
+      background-color: var(--bg-base);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .aurora-bg {
+      position: fixed; inset: 0; z-index: -1; overflow: hidden;
+      background: var(--bg-base);
+    }
+    .aurora-bg::before, .aurora-bg::after {
+      content: ''; position: absolute; width: 60vw; height: 60vw;
+      border-radius: 50%; filter: blur(120px); opacity: 0.12;
+      animation: float 20s infinite alternate ease-in-out;
+      will-change: transform;
+    }
+    .aurora-bg::before { background: var(--brand-primary); top: -20%; left: -10%; }
+    .aurora-bg::after { background: var(--brand-accent); bottom: -20%; right: -10%; animation-delay: -10s; }
+
+    @keyframes float {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(3%, 5%) scale(1.05); }
+    }
+
+    a { text-decoration: none; color: inherit; }
+    button, textarea { font: inherit; outline: none; border: none; }
+    button { cursor: pointer; }
+    
+    .wrap { width: min(calc(100% - 48px), var(--max-width)); margin: 0 auto; position: relative; }
+
+    /* =========================================
+       🔥 載入動畫 (Modern Wipe Reveal)
+       ========================================= */
+    #modern-loader {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: #090e1a; z-index: 9999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: transform 0.8s var(--ease-cinematic); will-change: transform;
+    }
+    #modern-loader.revealed { transform: translateY(-100vh); pointer-events: none; }
+    .loader-brand { display: flex; flex-direction: column; align-items: center; gap: 20px; transition: opacity 0.4s ease, transform 0.4s var(--ease-cinematic); }
+    #modern-loader.revealed .loader-brand { opacity: 0; transform: scale(0.9) translateY(20px); }
+    
+    .loader-icon {
+      width: 64px; height: 64px; border-radius: 16px;
+      background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+      color: white; display: grid; place-items: center; font-size: 32px;
+      box-shadow: 0 10px 30px rgba(139, 92, 246, 0.4);
+      animation: iconPop 0.6s var(--ease-spring) forwards;
+    }
+
+    .loader-text {
+      display: flex; align-items: baseline; gap: 8px; opacity: 0; transform: translateY(10px);
+      animation: textReveal 0.6s var(--ease-spring) 0.15s forwards;
+    }
+    .loader-text strong {
+      font-size: 24px; font-weight: 800; letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff 40%, var(--text-secondary));
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .loader-text span {
+      font-size: 13px; font-weight: 700; color: var(--brand-primary); text-transform: uppercase; letter-spacing: 0.1em;
+      animation: trackingExpand 1s var(--ease-out) 0.15s forwards;
+    }
+
+    .loader-progress-track { width: 160px; height: 2px; background: rgba(255, 255, 255, 0.1); border-radius: 2px; overflow: hidden; position: relative; margin-top: 8px; }
+    .loader-progress-bar {
+      position: absolute; top: 0; left: 0; height: 100%; width: 100%; background: var(--brand-primary);
+      transform-origin: left; transform: scaleX(0); transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); will-change: transform;
+    }
+
+    @keyframes iconPop { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes textReveal { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
+    @keyframes trackingExpand { 0% { letter-spacing: 0em; } 100% { letter-spacing: 0.15em; } }
+
+    /* =========================================
+       Navbar 
+       ========================================= */
+    .topbar {
+      position: sticky; top: 24px; z-index: 100; margin: 24px auto 0;
+      width: min(calc(100% - 48px), var(--max-width));
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%);
+      border: 1px solid var(--border-light); border-radius: 24px;
+      transition: box-shadow 0.3s var(--ease-out);
+    }
+    .topbar:hover { box-shadow: var(--shadow-glow); border-color: var(--border-strong); }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; }
+    
+    .brand { display: flex; align-items: center; gap: 12px; transition: opacity 0.2s; }
+    .brand:hover { opacity: 0.8; }
+    .logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary)); color: white; display: grid; place-items: center; font-size: 20px; box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4); }
+    .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.02em; color: var(--text-primary); }
+    .brand span { font-size: 11px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .toplinks { display: flex; gap: 8px; }
+    .toplinks a { padding: 8px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--text-secondary); transition: all 0.2s var(--ease-out); display: flex; align-items: center; gap: 6px; }
+    .toplinks a:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.05); }
+
+    /* =========================================
+       Hero Section
+       ========================================= */
+    .hero { padding: 60px 0 40px; text-align: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 99px;
+      background: rgba(139, 92, 246, 0.1); color: #a78bfa;
+      font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+      border: 1px solid rgba(139, 92, 246, 0.2); margin-bottom: 24px;
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.15);
+    }
+    .hero h2 { margin: 0 auto; font-size: clamp(32px, 5vw, 56px); font-weight: 900; line-height: 1.1; letter-spacing: -0.03em; max-width: 800px; }
+    .text-gradient { background: linear-gradient(to right, #fff 30%, var(--text-secondary) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { margin: 20px auto 0; max-width: 650px; color: var(--text-secondary); font-size: 16px; line-height: 1.7; text-wrap: balance; }
+
+    /* =========================================
+       Workspace Grid & Panels
+       ========================================= */
+    .workspace { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding-bottom: 80px; }
+    
+    .panel {
+      background: var(--bg-surface); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-light); border-radius: 24px; padding: 24px;
+      display: flex; flex-direction: column; position: relative; overflow: hidden;
+      box-shadow: var(--shadow-card); transition: border-color 0.3s var(--ease-out);
+      --mouse-x: 50%; --mouse-y: 50%;
+    }
+    .panel::before {
+      content: ""; position: absolute; inset: 0; z-index: 0;
+      background: radial-gradient(800px circle at var(--mouse-x) var(--mouse-y), rgba(255, 255, 255, 0.04), transparent 40%);
+      opacity: 0; transition: opacity 0.5s; pointer-events: none;
+    }
+    .panel:hover::before { opacity: 1; }
+    .panel > * { position: relative; z-index: 1; }
+
+    .panel-header { margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+    .panel-header h3 { margin: 0; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; color: var(--text-primary); }
+    .panel-header h3 i { color: var(--brand-primary); font-size: 22px; }
+
+    /* =========================================
+       Editor Area (Left Panel)
+       ========================================= */
+    .editor-wrapper {
+      flex: 1; display: flex; flex-direction: column; min-height: 400px;
+      background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border-strong);
+      border-radius: 16px; transition: all 0.3s var(--ease-out);
+      margin-bottom: 20px; position: relative;
+    }
+    .editor-wrapper:focus-within {
+      border-color: var(--brand-primary); box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.15); background: rgba(30, 41, 59, 0.9);
+    }
+    
+    textarea {
+      flex: 1; width: 100%; background: transparent; padding: 20px;
+      font-size: 14px; color: var(--text-primary); font-family: 'Fira Code', monospace;
+      resize: none; line-height: 1.6;
+    }
+    textarea::placeholder { color: var(--text-tertiary); font-family: 'Inter', sans-serif; }
+
+    /* Toolbars */
+    .action-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+    
+    .btn-tool {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px; border-radius: 12px; font-size: 13px; font-weight: 600;
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border-light);
+      color: var(--text-secondary); transition: all 0.3s var(--ease-spring);
+    }
+    .btn-tool:hover {
+      background: rgba(139, 92, 246, 0.15); color: #c4b5fd;
+      border-color: rgba(139, 92, 246, 0.4); transform: translateY(-2px);
+    }
+    .btn-tool i { font-size: 16px; }
+
+    /* =========================================
+       Output & Syntax Highlight (Right Panel)
+       ========================================= */
+    .status-banner {
+      display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 12px;
+      background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2);
+      color: var(--brand-success); font-size: 13px; font-weight: 600; margin-bottom: 16px;
+      transition: all 0.3s var(--ease-out);
+    }
+    .status-banner.error {
+      background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.2); color: var(--brand-danger);
+    }
+
+    .output-wrapper {
+      flex: 1; background: #090e1a; border: 1px solid var(--border-strong);
+      border-radius: 16px; padding: 20px; overflow: auto; min-height: 300px;
+      box-shadow: inset 0 2px 15px rgba(0,0,0,0.3); margin-bottom: 20px; position: relative;
+    }
+    
+    pre { margin: 0; }
+    .json-code {
+      font-family: 'Fira Code', monospace; font-size: 13px; line-height: 1.6;
+      color: var(--text-primary); white-space: pre;
+    }
+
+    /* Custom Syntax Highlighting Theme */
+    .json-key { color: #38bdf8; font-weight: 600; }     /* Sky */
+    .json-string { color: #a78bfa; }                    /* Violet */
+    .json-number { color: #fb923c; }                    /* Orange */
+    .json-boolean { color: #f472b6; font-weight: 600;}  /* Pink */
+    .json-null { color: #94a3b8; font-style: italic; }  /* Slate */
+
+    /* Metrics Grid */
+    .metric-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .metric-card {
+      background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-light);
+      border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column;
+    }
+    .mc-title { font-size: 11px; font-weight: 700; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+    .mc-value { font-size: 18px; font-weight: 800; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+    /* =========================================
+       Animations & Shared
+       ========================================= */
+    .reveal { opacity: 0; transform: translateY(30px); }
+    .reveal.in { animation: revealUp 0.8s var(--ease-spring) forwards; }
+    @keyframes revealUp { to { opacity: 1; transform: translateY(0); } }
+    
+    .toast {
+      position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #1e293b; border: 1px solid var(--border-strong); color: white; padding: 12px 24px;
+      border-radius: 99px; font-weight: 600; font-size: 14px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5); opacity: 0; pointer-events: none;
+      transition: all 0.4s var(--ease-spring); z-index: 100; display: flex; align-items: center; gap: 10px;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .footer { padding: 40px 0; text-align: center; color: var(--text-tertiary); font-size: 14px; border-top: 1px solid var(--border-light); }
+
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+      .hero h2 { font-size: 36px; }
+    }
+  </style>
 </head>
 <body>
+
+  <div id="modern-loader">
+    <div class="loader-brand">
+      <div class="loader-icon"><i class="ph-bold ph-brackets-curly"></i></div>
+      <div class="loader-text"><strong>ToolSuite</strong><span>Studio</span></div>
+      <div class="loader-progress-track"><div class="loader-progress-bar" id="loaderProgress"></div></div>
+    </div>
+  </div>
+
+  <div class="aurora-bg"></div>
+
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="index.html">
-        <div class="logo">T</div>
-        <div>
-          <strong>ToolSuite Studio</strong>
-          <span>JSON 處理工具</span>
-        </div>
+        <div class="logo"><i class="ph-bold ph-toolbox"></i></div>
+        <div class="brand-text"><h1>ToolSuite</h1><span>Studio</span></div>
       </a>
-      <nav class="toplinks">
-        <a href="index.html">總覽</a>
-        
-      </nav>
+      <nav class="toplinks"><a href="index.html"><i class="ph-bold ph-arrow-left"></i> 返回總覽</a></nav>
     </div>
   </header>
 
   <main class="wrap">
+    
     <section class="hero reveal">
-      <div class="hero-panel">
-        <span class="eyebrow">獨立 HTML 工具頁 · 專業 UI System · 細膩互動與動畫</span>
-        <h2>看 API 資料、整理設定檔、檢查格式錯誤，這頁就是順手。</h2>
-        <p>JSON 工具如果只是把內容 prettify 很容易看起來廉價，這版多做了格式化、壓縮、錯誤提示與鍵值統計，讓整體更像真正的開發工具。</p>
-      </div>
+      <span class="eyebrow"><i class="ph-fill ph-code"></i> 開發者專屬除錯神器</span>
+      <h2><span class="text-gradient">結構化你的 JSON 數據。</span></h2>
+      <p>貼上凌亂的 API Response 或設定檔，瞬間完成語法高亮、格式化壓縮與錯誤偵測。支援轉義字串解析，是前後端串接必備的瑞士刀。</p>
     </section>
     
-<section class="page-grid reveal">
-  <section class="panel">
-    <h3>JSON 輸入區</h3>
-    <p>可以貼上 API response、設定檔或任意 JSON 物件內容。</p>
-    <textarea id="jsonInput" class="textarea mono">{"name":"ToolSuite Studio","modules":["json","text","color"],"public":true}</textarea>
-    <div class="hero-actions">
-      <button class="btn btn-primary" id="formatJsonBtn">格式化</button>
-      <button class="btn btn-secondary" id="minifyJsonBtn">壓縮</button>
-      <button class="btn btn-secondary" id="validateJsonBtn">驗證</button>
-      <button class="btn btn-ghost" id="copyJsonBtn">複製輸出</button>
-    </div>
-  </section>
-  <aside class="panel">
-    <h3>輸出與摘要</h3>
-    <p>這裡會顯示處理後的結果與 JSON 概況。</p>
-    <div class="result"><div class="result-title">處理結果</div><div class="result-value mono" id="jsonOutput" style="font-size:14px;line-height:1.75;max-height:220px;overflow:auto;white-space:pre-wrap">等待操作...</div><div class="result-sub" id="jsonHint">目前尚未驗證。</div></div>
-    <div class="metric-list">
-      <div class="metric"><span>最外層型別</span><strong id="jsonType">—</strong></div>
-      <div class="metric"><span>鍵數量</span><strong id="jsonKeys">—</strong></div>
-      <div class="metric"><span>字元長度</span><strong id="jsonLength">—</strong></div>
-    </div>
-  </aside>
-</section>
-<script>
-  const jsonInput = document.getElementById('jsonInput');
-  const jsonOutput = document.getElementById('jsonOutput');
-  const jsonHint = document.getElementById('jsonHint');
-  function inspect(parsed){
-    jsonType.textContent = Array.isArray(parsed) ? 'Array' : typeof parsed === 'object' && parsed ? 'Object' : typeof parsed;
-    jsonKeys.textContent = typeof parsed === 'object' && parsed ? Object.keys(parsed).length : 0;
-    jsonLength.textContent = jsonInput.value.length;
-  }
-  function parseOrFail(){
-    try { const parsed = JSON.parse(jsonInput.value); inspect(parsed); return parsed; }
-    catch(err){ jsonHint.textContent = '格式錯誤：' + err.message; showToast('JSON 格式有誤'); throw err; }
-  }
-  document.getElementById('formatJsonBtn').onclick = ()=>{ try{ const p = parseOrFail(); jsonOutput.textContent = JSON.stringify(p,null,2); jsonHint.textContent = '已格式化完成。'; }catch{} };
-  document.getElementById('minifyJsonBtn').onclick = ()=>{ try{ const p = parseOrFail(); jsonOutput.textContent = JSON.stringify(p); jsonHint.textContent = '已壓縮完成。'; }catch{} };
-  document.getElementById('validateJsonBtn').onclick = ()=>{ try{ parseOrFail(); jsonOutput.textContent = 'JSON 有效，可安全解析。'; jsonHint.textContent = '驗證成功。'; }catch{} };
-  document.getElementById('copyJsonBtn').onclick = ()=>copyText(jsonOutput.textContent);
-  document.getElementById('formatJsonBtn').click();
-</script>
+    <section class="workspace reveal" style="animation-delay: 0.1s;">
+      
+      <aside class="panel">
+        <div class="panel-header">
+          <h3><i class="ph-duotone ph-keyboard"></i> 原始資料輸入</h3>
+          <button class="btn-tool" id="clearBtn" style="padding: 6px 12px; background: transparent; border: none;">
+            <i class="ph-bold ph-trash"></i> 清空
+          </button>
+        </div>
+        
+        <div class="editor-wrapper">
+          <textarea id="jsonInput" placeholder="在此貼上您的 JSON 字串、API 響應或帶有轉義的 payload..."></textarea>
+        </div>
 
-    <footer class="footer">ToolSuite Studio · 靜態網站工具集合 · HTML / CSS / JavaScript</footer>
+        <div class="action-grid">
+          <button class="btn-tool" id="formatBtn"><i class="ph-bold ph-tree-structure"></i> 格式化 (Pretty)</button>
+          <button class="btn-tool" id="minifyBtn"><i class="ph-bold ph-arrows-in-line-horizontal"></i> 壓縮 (Minify)</button>
+          <button class="btn-tool" id="unescapeBtn" title="將帶有 \ 的字串解析為物件"><i class="ph-bold ph-brackets-curly"></i> 反轉義 (Unescape)</button>
+          <button class="btn-tool" id="escapeBtn" title="將物件轉為帶有 \ 的字串"><i class="ph-bold ph-quotes"></i> 轉義 (Escape)</button>
+        </div>
+      </aside>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h3><i class="ph-duotone ph-terminal-window"></i> 解析結果</h3>
+          <button class="btn-tool" id="copyBtn" style="background: rgba(139, 92, 246, 0.15); color: #c4b5fd; border-color: rgba(139, 92, 246, 0.3);">
+            <i class="ph-bold ph-copy"></i> 複製結果
+          </button>
+        </div>
+        
+        <div class="status-banner" id="statusBanner">
+          <i class="ph-fill ph-check-circle" id="statusIcon"></i>
+          <span id="statusText">等待輸入 JSON...</span>
+        </div>
+
+        <div class="output-wrapper">
+          <pre><code class="json-code" id="jsonOutput"></code></pre>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric-card">
+            <span class="mc-title">資料大小</span>
+            <span class="mc-value" id="metaSize">0 B</span>
+          </div>
+          <div class="metric-card">
+            <span class="mc-title">根節點型別</span>
+            <span class="mc-value" id="metaType">-</span>
+          </div>
+          <div class="metric-card">
+            <span class="mc-title">第一層鍵數</span>
+            <span class="mc-value" id="metaKeys">0</span>
+          </div>
+        </div>
+
+      </section>
+
+    </section>
+
+    <footer class="footer">
+      <p>&copy; 2026 ToolSuite Studio. Crafted with precision & code.</p>
+    </footer>
   </main>
-  <div id="toast" class="toast"></div>
+
+  <div id="toast" class="toast">
+    <i class="ph-fill ph-check-circle" style="color: var(--brand-success); font-size: 20px;"></i>
+    <span id="toast-msg"></span>
+  </div>
+
   <script>
-function showToast(message){
-  const t = document.getElementById('toast');
-  if(!t) return;
-  t.textContent = message;
-  t.classList.add('show');
-  clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(()=>t.classList.remove('show'), 1500);
-}
-function copyText(text){
-  navigator.clipboard.writeText(text).then(()=>showToast('已複製到剪貼簿')).catch(()=>showToast('複製失敗'));
-}
-function setupReveal(){
-  const items = document.querySelectorAll('.reveal');
-  const io = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if(entry.isIntersecting){ entry.target.classList.add('in'); }
+    // === 1. 載入動畫 ===
+    window.addEventListener('DOMContentLoaded', () => {
+      const progressBar = document.getElementById('loaderProgress');
+      const loader = document.getElementById('modern-loader');
+      setTimeout(() => progressBar.style.transform = 'scaleX(1)', 50);
+      setTimeout(() => {
+        loader.classList.add('revealed');
+        initPageLogic(); 
+      }, 950);
     });
-  }, {threshold: .08});
-  items.forEach(el=>io.observe(el));
-}
-document.addEventListener('DOMContentLoaded', setupReveal);
-</script>
+
+    function initPageLogic() {
+      // Spotlight Effect
+      document.querySelectorAll('.panel').forEach(panel => {
+        panel.addEventListener('mousemove', e => {
+          const rect = panel.getBoundingClientRect();
+          panel.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+          panel.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+        });
+      });
+
+      // Reveal 動畫
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) { entry.target.classList.add('in'); observer.unobserve(entry.target); }
+        });
+      }, { threshold: 0.1 });
+      document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+      // 預設載入一筆範例資料
+      document.getElementById('jsonInput').value = '{"project":"ToolSuite","version":2.0,"features":["JSON","Text","Color"],"isAwesome":true,"author":null}';
+      processJSON('format');
+    }
+
+    // === 2. JSON 核心邏輯 ===
+    const jsonInput = document.getElementById('jsonInput');
+    const jsonOutput = document.getElementById('jsonOutput');
+    const statusBanner = document.getElementById('statusBanner');
+    const statusIcon = document.getElementById('statusIcon');
+    const statusText = document.getElementById('statusText');
+
+    // 輕量級 JSON 語法高亮引擎
+    function syntaxHighlight(jsonStr) {
+      jsonStr = jsonStr.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return jsonStr.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+        let cls = 'json-number';
+        if (/^"/.test(match)) {
+          if (/:$/.test(match)) cls = 'json-key';
+          else cls = 'json-string';
+        } else if (/true|false/.test(match)) {
+          cls = 'json-boolean';
+        } else if (/null/.test(match)) {
+          cls = 'json-null';
+        }
+        return '<span class="' + cls + '">' + match + '</span>';
+      });
+    }
+
+    // 更新狀態列
+    function setStatus(isValid, message) {
+      if(isValid) {
+        statusBanner.className = 'status-banner';
+        statusIcon.className = 'ph-fill ph-check-circle';
+      } else {
+        statusBanner.className = 'status-banner error';
+        statusIcon.className = 'ph-fill ph-warning-circle';
+      }
+      statusText.textContent = message;
+    }
+
+    // 更新數據儀表板
+    function updateMetrics(rawStr, parsedObj) {
+      // 檔案大小
+      const bytes = new Blob([rawStr]).size;
+      document.getElementById('metaSize').textContent = bytes > 1024 ? (bytes/1024).toFixed(2) + ' KB' : bytes + ' B';
+      
+      // 型別與鍵數
+      if(parsedObj !== null && parsedObj !== undefined) {
+        const isArray = Array.isArray(parsedObj);
+        document.getElementById('metaType').textContent = isArray ? 'Array' : typeof parsedObj === 'object' ? 'Object' : typeof parsedObj;
+        document.getElementById('metaKeys').textContent = typeof parsedObj === 'object' ? Object.keys(parsedObj).length : 0;
+      } else {
+        document.getElementById('metaType').textContent = '-';
+        document.getElementById('metaKeys').textContent = '0';
+      }
+    }
+
+    // 處理入口
+    function processJSON(action) {
+      const rawInput = jsonInput.value.trim();
+      if (!rawInput) {
+        jsonOutput.innerHTML = '';
+        setStatus(true, '等待輸入 JSON...');
+        updateMetrics('', null);
+        return;
+      }
+
+      let parsed;
+      try {
+        parsed = JSON.parse(rawInput);
+      } catch (err) {
+        // 如果是反轉義模式，允許嘗試解析帶引號的字串
+        if(action === 'unescape' && rawInput.startsWith('"')) {
+           try { parsed = JSON.parse(JSON.parse(rawInput)); } 
+           catch(e) { handleError(err); return; }
+        } else {
+           handleError(err); return;
+        }
+      }
+
+      let resultStr = '';
+      try {
+        switch(action) {
+          case 'format':
+            resultStr = JSON.stringify(parsed, null, 2);
+            setStatus(true, 'JSON 驗證通過，已成功格式化。');
+            break;
+          case 'minify':
+            resultStr = JSON.stringify(parsed);
+            setStatus(true, 'JSON 驗證通過，已成功壓縮。');
+            break;
+          case 'escape':
+            // 將物件轉成字串，再 stringify 一次產生帶轉義符號的字串
+            resultStr = JSON.stringify(JSON.stringify(parsed));
+            setStatus(true, '已成功轉為帶有轉義符號的字串。');
+            break;
+          case 'unescape':
+            // 假設 input 是一個 stringified 的 JSON (如 "{\"a\":1}")，上面 parse 後已經是物件
+            resultStr = JSON.stringify(parsed, null, 2);
+            setStatus(true, '已成功反轉義並格式化。');
+            break;
+        }
+        
+        // 渲染高亮
+        jsonOutput.innerHTML = syntaxHighlight(resultStr);
+        updateMetrics(resultStr, parsed);
+        
+      } catch(err) {
+        handleError(err);
+      }
+    }
+
+    function handleError(err) {
+      jsonOutput.innerHTML = `<span style="color: var(--brand-danger);">${err.message}</span>`;
+      setStatus(false, `解析失敗：${err.message}`);
+      updateMetrics(jsonInput.value, null);
+    }
+
+    // === 3. 事件綁定 ===
+    document.getElementById('formatBtn').onclick = () => processJSON('format');
+    document.getElementById('minifyBtn').onclick = () => processJSON('minify');
+    document.getElementById('escapeBtn').onclick = () => processJSON('escape');
+    document.getElementById('unescapeBtn').onclick = () => processJSON('unescape');
+    
+    // 即時偵測貼上
+    jsonInput.addEventListener('input', () => {
+      // 延遲一點點避免打字時頻繁報錯，這裡簡單做 debounce
+      clearTimeout(window.__inputTimer);
+      window.__inputTimer = setTimeout(() => processJSON('format'), 400);
+    });
+
+    document.getElementById('clearBtn').onclick = () => {
+      jsonInput.value = '';
+      processJSON('format');
+      showToast('已清空內容');
+    };
+
+    document.getElementById('copyBtn').onclick = () => {
+      const resultText = jsonOutput.innerText;
+      if(!resultText) { showToast('沒有可複製的內容'); return; }
+      navigator.clipboard.writeText(resultText).then(() => showToast('已成功複製結果至剪貼簿'));
+    };
+
+    // === 4. Toast 通知 ===
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = message;
+      toast.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+  </script>
 </body>
 </html>

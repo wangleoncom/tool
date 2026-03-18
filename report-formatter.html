@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>報告排版產生器 ｜ ToolSuite Studio</title>
+  
+  <meta name="description" content="一鍵完成學術報告、公文與商務企劃的標準排版。支援中英文字體分離設定，完美複製貼上至 Word 與 Google Docs。">
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <style>
+    /* =========================================
+       Design Tokens & Variables (Dark Theme)
+       ========================================= */
+    :root {
+      --bg-base: #0f172a; 
+      --bg-surface: rgba(30, 41, 59, 0.7);
+      
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-tertiary: #64748b;
+      
+      --brand-primary: #f59e0b;   /* Amber/Gold for Documents */
+      --brand-secondary: #d97706; /* Darker Amber */
+      --brand-accent: #fbbf24;    /* Light Amber */
+      --brand-success: #10b981;   
+      
+      --border-light: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(255, 255, 255, 0.2);
+      
+      --shadow-glow: 0 0 40px -10px rgba(245, 158, 11, 0.4);
+      --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+      
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-out: cubic-bezier(0.4, 0, 0.2, 1);
+      --ease-cinematic: cubic-bezier(0.85, 0, 0.15, 1);
+      
+      --max-width: 1200px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    
+    body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif;
+      color: var(--text-primary);
+      background-color: var(--bg-base);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .aurora-bg {
+      position: fixed; inset: 0; z-index: -1; overflow: hidden;
+      background: var(--bg-base);
+    }
+    .aurora-bg::before, .aurora-bg::after {
+      content: ''; position: absolute; width: 60vw; height: 60vw;
+      border-radius: 50%; filter: blur(120px); opacity: 0.12;
+      animation: float 20s infinite alternate ease-in-out;
+      will-change: transform;
+    }
+    .aurora-bg::before { background: var(--brand-primary); top: -20%; left: -10%; }
+    .aurora-bg::after { background: var(--brand-secondary); bottom: -20%; right: -10%; animation-delay: -10s; }
+
+    @keyframes float {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(3%, 5%) scale(1.05); }
+    }
+
+    a { text-decoration: none; color: inherit; }
+    button, input, textarea, select { font: inherit; outline: none; border: none; }
+    button { cursor: pointer; }
+    
+    .wrap { width: min(calc(100% - 48px), var(--max-width)); margin: 0 auto; position: relative; }
+
+    /* =========================================
+       🔥 載入動畫 (Modern Wipe Reveal)
+       ========================================= */
+    #modern-loader {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: #090e1a; z-index: 9999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: transform 0.8s var(--ease-cinematic); will-change: transform;
+    }
+    #modern-loader.revealed { transform: translateY(-100vh); pointer-events: none; }
+    .loader-brand { display: flex; flex-direction: column; align-items: center; gap: 20px; transition: opacity 0.4s ease, transform 0.4s var(--ease-cinematic); }
+    #modern-loader.revealed .loader-brand { opacity: 0; transform: scale(0.9) translateY(20px); }
+    
+    .loader-icon {
+      width: 64px; height: 64px; border-radius: 16px;
+      background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+      color: white; display: grid; place-items: center; font-size: 32px;
+      box-shadow: 0 10px 30px rgba(245, 158, 11, 0.4);
+      animation: iconPop 0.6s var(--ease-spring) forwards;
+    }
+
+    .loader-text {
+      display: flex; align-items: baseline; gap: 8px; opacity: 0; transform: translateY(10px);
+      animation: textReveal 0.6s var(--ease-spring) 0.15s forwards;
+    }
+    .loader-text strong {
+      font-size: 24px; font-weight: 800; letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff 40%, var(--text-secondary));
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .loader-text span {
+      font-size: 13px; font-weight: 700; color: var(--brand-accent); text-transform: uppercase; letter-spacing: 0.1em;
+      animation: trackingExpand 1s var(--ease-out) 0.15s forwards;
+    }
+
+    .loader-progress-track { width: 160px; height: 2px; background: rgba(255, 255, 255, 0.1); border-radius: 2px; overflow: hidden; position: relative; margin-top: 8px; }
+    .loader-progress-bar {
+      position: absolute; top: 0; left: 0; height: 100%; width: 100%; background: var(--brand-accent);
+      transform-origin: left; transform: scaleX(0); transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); will-change: transform;
+    }
+
+    @keyframes iconPop { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes textReveal { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
+    @keyframes trackingExpand { 0% { letter-spacing: 0em; } 100% { letter-spacing: 0.15em; } }
+
+    /* =========================================
+       Navbar 
+       ========================================= */
+    .topbar {
+      position: sticky; top: 24px; z-index: 100; margin: 24px auto 0;
+      width: min(calc(100% - 48px), var(--max-width));
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%);
+      border: 1px solid var(--border-light); border-radius: 24px;
+      transition: box-shadow 0.3s var(--ease-out);
+    }
+    .topbar:hover { box-shadow: var(--shadow-glow); border-color: var(--border-strong); }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; }
+    
+    .brand { display: flex; align-items: center; gap: 12px; transition: opacity 0.2s; }
+    .brand:hover { opacity: 0.8; }
+    .logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary)); color: white; display: grid; place-items: center; font-size: 20px; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4); }
+    .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.02em; color: var(--text-primary); }
+    .brand span { font-size: 11px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .toplinks { display: flex; gap: 8px; }
+    .toplinks a { padding: 8px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--text-secondary); transition: all 0.2s var(--ease-out); display: flex; align-items: center; gap: 6px; }
+    .toplinks a:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.05); }
+
+    /* =========================================
+       Hero Section
+       ========================================= */
+    .hero { padding: 60px 0 40px; text-align: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 99px;
+      background: rgba(245, 158, 11, 0.1); color: var(--brand-accent);
+      font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+      border: 1px solid rgba(245, 158, 11, 0.2); margin-bottom: 24px;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.15);
+    }
+    .hero h2 { margin: 0 auto; font-size: clamp(32px, 5vw, 56px); font-weight: 900; line-height: 1.1; letter-spacing: -0.03em; max-width: 800px; }
+    .text-gradient { background: linear-gradient(to right, #fff 30%, var(--text-secondary) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { margin: 20px auto 0; max-width: 650px; color: var(--text-secondary); font-size: 16px; line-height: 1.7; text-wrap: balance; }
+
+    /* =========================================
+       Workspace Grid & Panels
+       ========================================= */
+    .workspace { display: grid; grid-template-columns: 1fr 1.2fr; gap: 24px; padding-bottom: 80px; }
+    
+    .panel {
+      background: var(--bg-surface); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-light); border-radius: 24px; padding: 32px;
+      display: flex; flex-direction: column; position: relative; overflow: hidden;
+      box-shadow: var(--shadow-card); transition: border-color 0.3s var(--ease-out);
+      --mouse-x: 50%; --mouse-y: 50%;
+    }
+    .panel::before {
+      content: ""; position: absolute; inset: 0; z-index: 0;
+      background: radial-gradient(800px circle at var(--mouse-x) var(--mouse-y), rgba(255, 255, 255, 0.04), transparent 40%);
+      opacity: 0; transition: opacity 0.5s; pointer-events: none;
+    }
+    .panel:hover::before { opacity: 1; }
+    .panel > * { position: relative; z-index: 1; }
+
+    .panel-header { margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; }
+    .panel-header h3 { margin: 0 0 8px; font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 10px; color: var(--text-primary); }
+    .panel-header h3 i { color: var(--brand-primary); font-size: 26px; }
+    .panel-header p { margin: 0; color: var(--text-tertiary); font-size: 14px; }
+
+    /* =========================================
+       Controls (Left Panel)
+       ========================================= */
+    /* Presets */
+    .preset-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px dashed var(--border-strong); }
+    .btn-preset {
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border-light);
+      padding: 12px 16px; border-radius: 12px; display: flex; align-items: center; gap: 10px;
+      color: var(--text-secondary); font-size: 14px; font-weight: 600; text-align: left;
+      transition: all 0.3s var(--ease-out);
+    }
+    .btn-preset:hover { background: rgba(255,255,255,0.08); color: var(--text-primary); border-color: var(--border-strong); }
+    .btn-preset.active { background: rgba(245, 158, 11, 0.1); border-color: var(--brand-primary); color: var(--brand-accent); box-shadow: 0 0 15px rgba(245, 158, 11, 0.15); }
+    .btn-preset i { font-size: 18px; }
+
+    /* Forms */
+    .field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .label { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+    
+    .select-wrapper { position: relative; display: flex; align-items: center; background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border-strong); border-radius: 12px; transition: 0.3s; }
+    .select-wrapper:focus-within { border-color: var(--brand-primary); background: rgba(30, 41, 59, 0.9); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15); }
+    .select-wrapper::after { content: '▼'; font-size: 10px; color: var(--text-tertiary); position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+    .select-wrapper select { width: 100%; min-height: 48px; background: transparent; padding: 0 40px 0 16px; font-size: 15px; color: var(--text-primary); font-weight: 500; appearance: none; cursor: pointer; }
+
+    /* Toggles */
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-light); margin-bottom: 24px; }
+    .toggle-label { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+    .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(255,255,255,0.1); transition: .4s; border-radius: 34px; border: 1px solid var(--border-strong); }
+    .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: #94a3b8; transition: .4s; border-radius: 50%; }
+    input:checked + .slider { background-color: var(--brand-primary); border-color: var(--brand-primary); }
+    input:checked + .slider:before { transform: translateX(20px); background-color: white; }
+
+    /* Raw Input */
+    .textarea-wrapper { flex: 1; display: flex; flex-direction: column; background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border-strong); border-radius: 12px; transition: 0.3s; }
+    .textarea-wrapper:focus-within { border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15); }
+    textarea { width: 100%; height: 200px; background: transparent; padding: 16px; font-size: 14px; color: var(--text-primary); resize: none; line-height: 1.6; }
+    
+    /* =========================================
+       Right Panel (A4 Preview & Action)
+       ========================================= */
+    .dashboard-container { display: flex; flex-direction: column; gap: 20px; height: 100%; }
+    
+    /* A4 Paper Preview */
+    .a4-preview-container {
+      flex: 1; background: #e2e8f0; /* Darker than white to make A4 pop */
+      border-radius: 16px; padding: 32px 24px; display: flex; justify-content: center;
+      overflow-y: auto; overflow-x: hidden; position: relative; border: 1px solid var(--border-strong);
+      box-shadow: inset 0 4px 20px rgba(0,0,0,0.5); min-height: 400px;
+    }
+    
+    /* 這裡就是即將被複製的 HTML 實體 */
+    .a4-paper {
+      background: white; color: black; width: 100%; max-width: 21cm; /* A4 width */
+      min-height: 29.7cm; padding: 2.54cm 3.18cm; /* 傳統 Word 邊界 */
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3); border-radius: 4px;
+      /* 內部樣式將由 JS 即時寫入 style */
+    }
+
+    .a4-paper p { margin: 0; }
+
+    /* Copy Action */
+    .action-box { display: flex; flex-direction: column; gap: 12px; margin-top: auto; }
+    .btn-copy-main {
+      padding: 16px; border-radius: 16px; font-size: 15px; font-weight: 700;
+      background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+      color: white; display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: all 0.3s var(--ease-spring); border: none; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+    }
+    .btn-copy-main:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(245, 158, 11, 0.4); }
+
+    /* =========================================
+       Animations & Shared
+       ========================================= */
+    .reveal { opacity: 0; transform: translateY(30px); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+    .reveal.in { opacity: 1; transform: none; }
+    
+    .toast {
+      position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #1e293b; border: 1px solid var(--border-strong); color: white; padding: 12px 24px;
+      border-radius: 99px; font-weight: 600; font-size: 14px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5); opacity: 0; pointer-events: none;
+      transition: all 0.4s var(--ease-spring); z-index: 100; display: flex; align-items: center; gap: 10px;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .footer { padding: 40px 0; text-align: center; color: var(--text-tertiary); font-size: 14px; border-top: 1px solid var(--border-light); }
+
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+      .hero h2 { font-size: 36px; }
+      .a4-preview-container { padding: 16px; }
+      .a4-paper { padding: 20px; min-height: 500px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="modern-loader">
+    <div class="loader-brand">
+      <div class="loader-icon"><i class="ph-bold ph-text-align-justify"></i></div>
+      <div class="loader-text"><strong>ToolSuite</strong><span>Studio</span></div>
+      <div class="loader-progress-track"><div class="loader-progress-bar" id="loaderProgress"></div></div>
+    </div>
+  </div>
+
+  <div class="aurora-bg"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <div class="logo"><i class="ph-bold ph-toolbox"></i></div>
+        <div class="brand-text"><h1>ToolSuite</h1><span>Studio</span></div>
+      </a>
+      <nav class="toplinks"><a href="index.html"><i class="ph-bold ph-arrow-left"></i> 返回總覽</a></nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    
+    <section class="hero reveal">
+      <span class="eyebrow"><i class="ph-fill ph-files"></i> 不再煩惱 Word 跑版</span>
+      <h2><span class="text-gradient">學術與商務報告排版機。</span></h2>
+      <p>精確定義中英文字體、行距與縮排。系統會將您的純文字渲染為帶有標準樣式的富文本 (Rich Text)，一鍵複製即可完美貼上至 Word 或 Google Docs。</p>
+    </section>
+    
+    <section class="workspace reveal" style="animation-delay: 0.1s;">
+      
+      <aside class="panel">
+        <div class="panel-header">
+          <div>
+            <h3><i class="ph-duotone ph-sliders-horizontal"></i> 格式參數與內容</h3>
+            <p>選擇情境預設，或手動微調排版規則。</p>
+          </div>
+        </div>
+        
+        <div class="preset-grid">
+          <button class="btn-preset active" id="presetAcad">
+            <i class="ph-fill ph-student"></i> 學術期末報告 (Times + 新細明, 12pt, 1.5倍)
+          </button>
+          <button class="btn-preset" id="presetGov">
+            <i class="ph-fill ph-bank"></i> 公家機關公文 (Times + 標楷體, 14pt, 單行)
+          </button>
+          <button class="btn-preset" id="presetBiz">
+            <i class="ph-fill ph-briefcase"></i> 現代商務提案 (Arial + 微軟正黑, 11pt, 1.6倍)
+          </button>
+        </div>
+
+        <div class="field-grid" style="margin-bottom: 16px;">
+          <div class="field">
+            <span class="label">中文字體 (CJK Font)</span>
+            <div class="select-wrapper">
+              <select id="fontZh">
+                <option value="'PMingLiU', '新細明體', serif">新細明體 (PMingLiU)</option>
+                <option value="'DFKai-SB', 'BiauKai', '標楷體', serif">標楷體 (DFKai-SB)</option>
+                <option value="'Microsoft JhengHei', '微軟正黑體', sans-serif">微軟正黑體 (JhengHei)</option>
+                <option value="'PingFang TC', 'Noto Sans TC', sans-serif">蘋方/思源黑體</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <span class="label">英文字體 (Latin Font)</span>
+            <div class="select-wrapper">
+              <select id="fontEn">
+                <option value="'Times New Roman', serif">Times New Roman</option>
+                <option value="Arial, sans-serif">Arial</option>
+                <option value="Calibri, sans-serif">Calibri</option>
+                <option value="Garamond, serif">Garamond</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <span class="label">字體大小 (Font Size)</span>
+            <div class="select-wrapper">
+              <select id="fontSize">
+                <option value="11pt">11 pt</option>
+                <option value="12pt" selected>12 pt (標準)</option>
+                <option value="14pt">14 pt (公文)</option>
+                <option value="16pt">16 pt</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <span class="label">行距 (Line Height)</span>
+            <div class="select-wrapper">
+              <select id="lineHeight">
+                <option value="1.0">單行間距 (1.0)</option>
+                <option value="1.5" selected>1.5 倍行高</option>
+                <option value="1.6">1.6 倍行高 (易讀)</option>
+                <option value="2.0">雙倍行高 (2.0)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <span class="toggle-label">首行縮排 2 字元 (First-line Indent)</span>
+          <label class="switch"><input type="checkbox" id="toggleIndent" checked><span class="slider"></span></label>
+        </div>
+
+        <div class="field" style="flex: 1; display: flex; flex-direction: column;">
+          <span class="label">請在此貼上原始純文字 (Raw Text)</span>
+          <div class="textarea-wrapper">
+            <textarea id="rawInput" placeholder="輸入要排版的純文字內容。段落將自動依據上述設定進行渲染。"></textarea>
+          </div>
+        </div>
+      </aside>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h3><i class="ph-duotone ph-eye"></i> A4 實體預覽 (WYSIWYG)</h3>
+            <p>確認無誤後，即可點擊下方按鈕複製，並直接貼入 Word 中。</p>
+          </div>
+        </div>
+        
+        <div class="dashboard-container">
+          
+          <div class="a4-preview-container">
+            <div class="a4-paper" id="a4Preview">
+              </div>
+          </div>
+
+          <div class="action-box">
+            <button class="btn-copy-main" id="copyRichTextBtn">
+              <i class="ph-bold ph-microsoft-word-logo"></i> 複製富文本 (貼入 Word / Docs 專用)
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+    </section>
+
+    <footer class="footer">
+      <p>&copy; 2026 ToolSuite Studio. Crafted with precision & code.</p>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast">
+    <i class="ph-fill ph-check-circle" style="color: var(--brand-success); font-size: 20px;"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    // === 1. 載入動畫 ===
+    window.addEventListener('DOMContentLoaded', () => {
+      const progressBar = document.getElementById('loaderProgress');
+      const loader = document.getElementById('modern-loader');
+      setTimeout(() => progressBar.style.transform = 'scaleX(1)', 50);
+      setTimeout(() => {
+        loader.classList.add('revealed');
+        initPageLogic(); 
+      }, 950);
+    });
+
+    function initPageLogic() {
+      // Spotlight Effect
+      document.querySelectorAll('.panel').forEach(panel => {
+        panel.addEventListener('mousemove', e => {
+          const rect = panel.getBoundingClientRect();
+          panel.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+          panel.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+        });
+      });
+
+      // Reveal 動畫
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) { entry.target.classList.add('in'); observer.unobserve(entry.target); }
+        });
+      }, { threshold: 0.1 });
+      document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+      // 寫入一些範例文字
+      document.getElementById('rawInput').value = "這是一段測試文字。ToolSuite Studio 是一個專為現代工作者打造的極致工具集。This is a test sentence to demonstrate the English font rendering.\n\n透過這個工具，你可以輕鬆解決 Word 中英文混排字體常常跑掉的問題。所有的 CSS 行高、字體與縮排設定，在點擊複製後，都會轉化為標準的 HTML Rich Text 寫入你的系統剪貼簿。\n\n現在就試著調整左側的參數，看看 A4 紙張上的變化吧！";
+      
+      applyFormatting();
+    }
+
+    // === 2. 核心排版邏輯 ===
+    const els = {
+      fontZh: document.getElementById('fontZh'),
+      fontEn: document.getElementById('fontEn'),
+      fontSize: document.getElementById('fontSize'),
+      lineHeight: document.getElementById('lineHeight'),
+      toggleIndent: document.getElementById('toggleIndent'),
+      rawInput: document.getElementById('rawInput'),
+      a4Preview: document.getElementById('a4Preview'),
+      
+      presetAcad: document.getElementById('presetAcad'),
+      presetGov: document.getElementById('presetGov'),
+      presetBiz: document.getElementById('presetBiz'),
+    };
+
+    function applyFormatting() {
+      const text = els.rawInput.value;
+      const zh = els.fontZh.value;
+      const en = els.fontEn.value;
+      const size = els.fontSize.value;
+      const lh = els.lineHeight.value;
+      const indent = els.toggleIndent.checked ? '2em' : '0';
+
+      // 核心：CSS 的 fallback 機制。把英文放在前面，中文放在後面，
+      // 這樣英文數字就會吃到 Arial/Times，中文字會吃到 新細明體/標楷體。
+      const combinedFontFamily = `${en}, ${zh}`;
+
+      // 根據斷行切割為陣列
+      const paragraphs = text.split('\n');
+
+      let htmlOutput = '';
+      
+      // 為了確保複製到剪貼簿時樣式不丟失，我們採用 Inline Styles (行內樣式)
+      paragraphs.forEach(p => {
+        // 如果是完全空白行，也要保留高度
+        if (p.trim() === '') {
+          htmlOutput += `<p style="font-family: ${combinedFontFamily}; font-size: ${size}; line-height: ${lh}; margin-bottom: ${lh}em; text-indent: ${indent};">&nbsp;</p>`;
+        } else {
+          htmlOutput += `<p style="font-family: ${combinedFontFamily}; font-size: ${size}; line-height: ${lh}; margin-bottom: 0; margin-top: 0; text-indent: ${indent}; text-align: justify; text-justify: inter-ideograph;">${p}</p>`;
+        }
+      });
+
+      els.a4Preview.innerHTML = htmlOutput;
+    }
+
+    // 監聽變更
+    [els.fontZh, els.fontEn, els.fontSize, els.lineHeight, els.toggleIndent, els.rawInput].forEach(el => {
+      el.addEventListener('input', applyFormatting);
+      el.addEventListener('change', applyFormatting);
+    });
+
+    // === 3. 預設按鈕邏輯 ===
+    function setPreset(activeBtn, zh, en, size, lh, indent) {
+      // UI
+      [els.presetAcad, els.presetGov, els.presetBiz].forEach(btn => btn.classList.remove('active'));
+      activeBtn.classList.add('active');
+
+      // Values
+      els.fontZh.value = zh;
+      els.fontEn.value = en;
+      els.fontSize.value = size;
+      els.lineHeight.value = lh;
+      els.toggleIndent.checked = indent;
+
+      applyFormatting();
+      showToast('已套用排版預設');
+    }
+
+    els.presetAcad.onclick = () => setPreset(els.presetAcad, "'PMingLiU', '新細明體', serif", "'Times New Roman', serif", "12pt", "1.5", true);
+    els.presetGov.onclick  = () => setPreset(els.presetGov, "'DFKai-SB', 'BiauKai', '標楷體', serif", "'Times New Roman', serif", "14pt", "1.0", true);
+    els.presetBiz.onclick  = () => setPreset(els.presetBiz, "'Microsoft JhengHei', '微軟正黑體', sans-serif", "Arial, sans-serif", "11pt", "1.6", false);
+
+    // === 4. 富文本複製邏輯 (Rich Text Clipboard) ===
+    document.getElementById('copyRichTextBtn').addEventListener('click', async () => {
+      if(!els.rawInput.value.trim()) {
+        showToast('請先輸入內容'); return;
+      }
+
+      try {
+        const html = els.a4Preview.innerHTML;
+        const text = els.a4Preview.innerText;
+        
+        // 使用現代 ClipboardItem API，同時寫入 HTML 與 Plain Text
+        const blobHtml = new Blob([html], { type: "text/html" });
+        const blobText = new Blob([text], { type: "text/plain" });
+        const data = [new ClipboardItem({ 
+          "text/html": blobHtml, 
+          "text/plain": blobText 
+        })];
+        
+        await navigator.clipboard.write(data);
+        showToast('已成功複製富文本！請直接在 Word 貼上');
+      } catch (err) {
+        // Fallback for older browsers
+        console.error('Clipboard API Failed', err);
+        const range = document.createRange();
+        range.selectNode(els.a4Preview);
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+        document.execCommand("copy");
+        window.getSelection().removeAllRanges();
+        showToast('已複製！(使用兼容模式)');
+      }
+    });
+
+    // === 5. Toast 通知 ===
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = message;
+      toast.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+  </script>
+</body>
+</html>
